@@ -99,10 +99,9 @@ class ValidationTestCase(TestCase):
 
 
 class FormTests(ValidationTestCase):
-    def test_description_must_be_detailed(self):
-        form = ValidationForm(data=self.form_data(business_description="Too short"))
-        self.assertFalse(form.is_valid())
-        self.assertIn("business_description", form.errors)
+    def test_description_is_optional(self):
+        form = ValidationForm(data=self.form_data(business_description=""))
+        self.assertTrue(form.is_valid(), form.errors)
 
     def test_form_maps_to_validation_variables(self):
         form = ValidationForm(data=self.form_data(team_size="2 founders"))

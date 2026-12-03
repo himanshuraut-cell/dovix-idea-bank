@@ -1,4 +1,6 @@
 """Form and conversion helpers for the financial simulator."""
+from decimal import Decimal
+
 from django import forms
 
 from .simulator import HORIZONS, Assumptions
@@ -9,31 +11,34 @@ ASSUMPTION_FIELDS = ("investment", "price", "customers", "monthly_growth_pct", "
 
 
 class SimulatorForm(forms.Form):
-    investment = forms.DecimalField(label="Investment (one-time, money you put in)", min_value=0,
+    investment = forms.DecimalField(label="Investment (one-time, money you put in)", required=False, min_value=0,
                                     max_digits=14, decimal_places=2,
                                     widget=forms.NumberInput(attrs={**INPUT, "step": "0.01"}))
-    price = forms.DecimalField(label="Selling price per unit", min_value=0, max_digits=14, decimal_places=2,
+    price = forms.DecimalField(label="Selling price per unit", required=False, min_value=0, max_digits=14, decimal_places=2,
                                widget=forms.NumberInput(attrs={**INPUT, "step": "0.01"}))
-    customers = forms.DecimalField(label="Customers (units) in month 1", min_value=0, max_digits=12,
+    customers = forms.DecimalField(label="Customers (units) in month 1", required=False, min_value=0, max_digits=12,
                                    decimal_places=2, widget=forms.NumberInput(attrs={**INPUT, "step": "0.01"}))
-    monthly_growth_pct = forms.DecimalField(label="Customer growth each month (%)", min_value=-50, max_value=100,
+    monthly_growth_pct = forms.DecimalField(label="Customer growth each month (%)", required=False, min_value=-50, max_value=100,
                                             max_digits=6, decimal_places=2,
                                             widget=forms.NumberInput(attrs={**INPUT, "step": "0.01"}))
-    variable_cost = forms.DecimalField(label="Variable cost per unit (materials, delivery, fees)", min_value=0,
+    variable_cost = forms.DecimalField(label="Variable cost per unit (materials, delivery, fees)", required=False, min_value=0,
                                        max_digits=14, decimal_places=2,
                                        widget=forms.NumberInput(attrs={**INPUT, "step": "0.01"}))
-    fixed_expenses = forms.DecimalField(label="Fixed expenses per month (rent, salaries, tools)", min_value=0,
+    fixed_expenses = forms.DecimalField(label="Fixed expenses per month (rent, salaries, tools)", required=False, min_value=0,
                                         max_digits=14, decimal_places=2,
                                         widget=forms.NumberInput(attrs={**INPUT, "step": "0.01"}))
     horizon_months = forms.TypedChoiceField(label="Projection length", choices=[(h, f"{h} months") for h in HORIZONS],
-                                            coerce=int, initial=36, widget=forms.Select(attrs=INPUT))
+                                            coerce=int, initial=36, required=False, widget=forms.Select(attrs=INPUT))
 
     def to_assumptions(self):
         data = self.cleaned_data
         return Assumptions(
-            investment=data["investment"], price=data["price"], customers=data["customers"],
-            monthly_growth_pct=data["monthly_growth_pct"], variable_cost=data["variable_cost"],
-            fixed_expenses=data["fixed_expenses"], horizon_months=data["horizon_months"],
+            investment=data.get("investment") or Decimal("0"), price=data.get("price") or Decimal("0"),
+            customers=data.get("customers") or Decimal("0"),
+            monthly_growth_pct=data.get("monthly_growth_pct") or Decimal("0"),
+            variable_cost=data.get("variable_cost") or Decimal("0"),
+            fixed_expenses=data.get("fixed_expenses") or Decimal("0"),
+            horizon_months=data.get("horizon_months") or 36,
         )
 
 

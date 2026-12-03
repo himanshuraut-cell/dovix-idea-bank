@@ -47,7 +47,7 @@ class DiscoveryTestCase(TestCase):
 
     def form_data(self, **overrides):
         data = {
-            "industry": self.sector.pk,
+            "industry": [self.sector.pk],
             "country": self.country.pk,
             "budget": self.budget.pk,
             "skills": "Teaching, web development",
@@ -95,15 +95,24 @@ class LookupAndFormTests(DiscoveryTestCase):
         self.assertEqual(variables["city"], "Pune")
         self.assertEqual(variables["idea_count"], "5")
 
-    def test_skills_are_required(self):
-        form = DiscoveryForm(data=self.form_data(skills=""))
-        self.assertFalse(form.is_valid())
-        self.assertIn("skills", form.errors)
+    def test_every_field_is_optional(self):
+        form = DiscoveryForm(data={})
+        self.assertTrue(form.is_valid(), form.errors)
+        variables = form.to_variables()
+        self.assertEqual(variables["industry"], "")
+        self.assertEqual(variables["country"], "")
+        self.assertEqual(variables["skills"], "")
+
+    def test_several_sectors_are_joined_for_the_prompt(self):
+        other, _ = BusinessSector.objects.get_or_create(name="Logistics", defaults={"is_active": True})
+        form = DiscoveryForm(data=self.form_data(industry=[self.sector.pk, other.pk]))
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.to_variables()["industry"], "Education, Logistics")
 
     def test_discover_page_has_advanced_options(self):
         response = self.client.get(reverse("business:discover"))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Advanced options (optional)")
+        self.assertContains(response, "Extra details")
         self.assertContains(response, 'name="customer_type"')
 
 

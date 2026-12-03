@@ -8,36 +8,36 @@ INPUT = {"class": "form-input"}
 
 class RoadmapForm(forms.Form):
     business_name = forms.CharField(
-        label="Business name or idea", max_length=120,
+        label="Business name or idea", max_length=120, required=False,
         widget=forms.TextInput(attrs={**INPUT, "placeholder": "For example: Neighbourhood Tutor Connect"}),
     )
     business_description = forms.CharField(
-        label="Describe the business", min_length=20, max_length=2000,
+        label="Describe the business", max_length=2000, required=False,
         widget=forms.Textarea(attrs={**INPUT, "rows": 4,
                                      "placeholder": "What you will offer, to whom, and how it will work"}),
     )
     industry = forms.ModelChoiceField(
         queryset=BusinessSector.objects.filter(is_active=True), label="Industry",
-        empty_label="Choose a sector", widget=forms.Select(attrs=INPUT),
+        required=False, empty_label="Choose a sector", widget=forms.Select(attrs=INPUT),
     )
     country = forms.ModelChoiceField(
         queryset=Country.objects.filter(is_active=True), label="Country",
-        empty_label="Choose a country", widget=forms.Select(attrs=INPUT),
+        required=False, empty_label="Choose a country", widget=forms.Select(attrs=INPUT),
     )
     budget = forms.ModelChoiceField(
         queryset=BudgetRange.objects.filter(is_active=True), label="Available budget",
-        empty_label="Choose a budget", widget=forms.Select(attrs=INPUT),
+        required=False, empty_label="Choose a budget", widget=forms.Select(attrs=INPUT),
     )
     target_audience = forms.CharField(
-        label="Target audience", max_length=500,
+        label="Target audience", max_length=500, required=False,
         widget=forms.TextInput(attrs={**INPUT, "placeholder": "For example: parents of students in grades 6 to 10"}),
     )
     business_type = forms.ModelChoiceField(
         queryset=BusinessType.objects.filter(is_active=True), label="Business model",
-        empty_label="Choose online, offline or hybrid", widget=forms.Select(attrs=INPUT),
+        required=False, empty_label="Choose online, offline or hybrid", widget=forms.Select(attrs=INPUT),
     )
     launch_timeline = forms.CharField(
-        label="Expected launch timeline", max_length=100,
+        label="Expected launch timeline", max_length=100, required=False,
         widget=forms.TextInput(attrs={**INPUT, "placeholder": "For example: 6 months"}),
     )
     skills = forms.CharField(
@@ -60,17 +60,17 @@ class RoadmapForm(forms.Form):
     def to_inputs(self):
         data = self.cleaned_data
         return {
-            "business_name": data["business_name"],
-            "business_description": data["business_description"],
-            "industry": data["industry"].name,
-            "country": data["country"].name,
+            "business_name": data.get("business_name", ""),
+            "business_description": data.get("business_description", ""),
+            "industry": data["industry"].name if data.get("industry") else "",
+            "country": data["country"].name if data.get("country") else "",
             "state": data.get("state", ""),
             "city": data.get("city", ""),
-            "budget": data["budget"].name,
-            "target_audience": data["target_audience"],
-            "business_type": data["business_type"].name,
+            "budget": data["budget"].name if data.get("budget") else "",
+            "target_audience": data.get("target_audience", ""),
+            "business_type": data["business_type"].name if data.get("business_type") else "",
             "team_size": data.get("team_size", ""),
-            "launch_timeline": data["launch_timeline"],
+            "launch_timeline": data.get("launch_timeline", ""),
             "skills": data.get("skills", ""),
             "additional_requirements": data.get("additional_requirements", ""),
         }

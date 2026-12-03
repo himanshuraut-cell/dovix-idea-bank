@@ -99,7 +99,7 @@ def save_validation(request, job_id):
     if not request.user.is_authenticated:
         messages.info(request, "Log in or create a free account to save this report. Your results will be kept.")
         return redirect(f"{reverse('accounts:login')}?{urlencode({'next': report_url})}")
-    name = (job.input_snapshot or {}).get("business_name", "Business idea")
+    name = (job.input_snapshot or {}).get("business_name") or "Business idea"
     saved, created = BusinessValidation.objects.get_or_create(
         owner=request.user,
         source_job=job,

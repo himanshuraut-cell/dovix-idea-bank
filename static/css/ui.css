@@ -697,3 +697,8 @@ a:hover { color: var(--brand-hover); }
 
 /* Notifications: space between the Mark all read button and the first notice. */
 .notify-actions { margin-bottom: 20px; }
+
+/* Multi-choice checkbox list (for example the sector picker on Find ideas). */
+.sector-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 14px; }
+.sector-checks label { display: flex; align-items: center; gap: 8px; font-size: var(--fs-body); font-weight: 400; cursor: pointer; }
+.sector-checks input[type="checkbox"] { width: 16px; height: 16px; margin: 0; flex-shrink: 0; accent-color: var(--brand); cursor: pointer; }

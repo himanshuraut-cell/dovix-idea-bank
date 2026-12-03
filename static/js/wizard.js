@@ -28,8 +28,16 @@
       var option = select.options[select.selectedIndex];
       return option && option.value ? option.text.trim() : "";
     }
-    var checkbox = group.querySelector("input[type=checkbox]");
-    if (checkbox) return checkbox.checked ? "Yes" : "No";
+    var checkboxes = group.querySelectorAll("input[type=checkbox]");
+    if (checkboxes.length > 1) {
+      // Multi-choice list (for example sectors): show every ticked option.
+      var ticked = Array.prototype.filter.call(checkboxes, function (box) { return box.checked; });
+      return ticked.map(function (box) {
+        var label = box.closest("label");
+        return label ? label.textContent.trim() : box.value;
+      }).join(", ");
+    }
+    if (checkboxes.length === 1) return checkboxes[0].checked ? "Yes" : "No";
     var field = group.querySelector("input, textarea");
     return field ? field.value.trim() : "";
   }

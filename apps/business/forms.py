@@ -22,20 +22,20 @@ CUSTOMER_LABELS = dict(CUSTOMER_TYPES)
 
 class DiscoveryForm(forms.Form):
     # Simple section
-    industry = forms.ModelChoiceField(
-        queryset=BusinessSector.objects.filter(is_active=True), label="Industry or sector",
-        empty_label="Choose a sector", widget=forms.Select(attrs=INPUT),
+    industry = forms.ModelMultipleChoiceField(
+        queryset=BusinessSector.objects.filter(is_active=True), label="Industry or sector (choose any)",
+        required=False, widget=forms.CheckboxSelectMultiple(attrs={"class": "sector-checks"}),
     )
     country = forms.ModelChoiceField(
         queryset=Country.objects.filter(is_active=True), label="Country",
-        empty_label="Choose a country", widget=forms.Select(attrs=INPUT),
+        required=False, empty_label="Choose a country", widget=forms.Select(attrs=INPUT),
     )
     budget = forms.ModelChoiceField(
         queryset=BudgetRange.objects.filter(is_active=True), label="Available investment budget",
-        empty_label="Choose a budget", widget=forms.Select(attrs=INPUT),
+        required=False, empty_label="Choose a budget", widget=forms.Select(attrs=INPUT),
     )
     skills = forms.CharField(
-        label="Your skills", max_length=500, min_length=2,
+        label="Your skills", max_length=500, required=False,
         widget=forms.TextInput(attrs={**INPUT, "placeholder": "For example: teaching, accounting, web design"}),
     )
     interests = forms.CharField(
@@ -44,11 +44,11 @@ class DiscoveryForm(forms.Form):
     )
     experience = forms.ModelChoiceField(
         queryset=ExperienceLevel.objects.filter(is_active=True), label="Experience level",
-        empty_label="Choose your experience", widget=forms.Select(attrs=INPUT),
+        required=False, empty_label="Choose your experience", widget=forms.Select(attrs=INPUT),
     )
     business_type = forms.ModelChoiceField(
         queryset=BusinessType.objects.filter(is_active=True), label="Business type",
-        empty_label="Choose online, offline or hybrid", widget=forms.Select(attrs=INPUT),
+        required=False, empty_label="Choose online, offline or hybrid", widget=forms.Select(attrs=INPUT),
     )
 
     # Advanced options (optional)
@@ -73,17 +73,18 @@ class DiscoveryForm(forms.Form):
         data = self.cleaned_data
         customer = CUSTOMER_LABELS.get(data.get("customer_type") or "", "")
         team = dict(TEAM_TYPES).get(data.get("team_type") or "", "")
+        sectors = ", ".join(sector.name for sector in data.get("industry") or [])
         return {
             "idea_count": str(PlatformSettings.load().discovery_idea_count),
-            "industry": data["industry"].name,
-            "country": data["country"].name,
+            "industry": sectors,
+            "country": data["country"].name if data.get("country") else "",
             "state": data.get("state", ""),
             "city": data.get("city", ""),
-            "budget": data["budget"].name,
-            "skills": data["skills"],
+            "budget": data["budget"].name if data.get("budget") else "",
+            "skills": data.get("skills", ""),
             "interests": data.get("interests", ""),
-            "experience_level": data["experience"].name,
-            "business_type": data["business_type"].name,
+            "experience_level": data["experience"].name if data.get("experience") else "",
+            "business_type": data["business_type"].name if data.get("business_type") else "",
             "target_audience": customer,
             "team_size": team,
             "additional_requirements": data.get("additional_requirements", ""),

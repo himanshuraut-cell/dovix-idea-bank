@@ -22,10 +22,13 @@ def can_start(roadmap):
 
 
 def sector_for(roadmap):
-    name = (roadmap.inputs or {}).get("industry", "")
-    if not name:
-        return None
-    return BusinessSector.objects.filter(name=name).first()
+    """The first sector on the roadmap that matches a sector record. Sectors may be stored as "A, B"."""
+    names = [name.strip() for name in str((roadmap.inputs or {}).get("industry", "")).split(",") if name.strip()]
+    for name in names:
+        sector = BusinessSector.objects.filter(name=name).first()
+        if sector:
+            return sector
+    return None
 
 
 def applicable_templates(sector):

@@ -7,34 +7,34 @@ INPUT = {"class": "form-input"}
 
 class ValidationForm(forms.Form):
     business_name = forms.CharField(
-        label="Business idea or product name", max_length=120,
+        label="Business idea or product name", max_length=120, required=False,
         widget=forms.TextInput(attrs={**INPUT, "placeholder": "For example: Neighbourhood Tutor Connect"}),
     )
     business_description = forms.CharField(
-        label="Describe the idea", min_length=20, max_length=2000,
+        label="Describe the idea", max_length=2000, required=False,
         widget=forms.Textarea(attrs={**INPUT, "rows": 5,
                                      "placeholder": "What do you sell or offer, to whom, and how will it work?"}),
-        help_text="At least 20 characters. The more detail you give, the more specific the report.",
+        help_text="The more detail you give, the more specific the report.",
     )
     industry = forms.ModelChoiceField(
         queryset=BusinessSector.objects.filter(is_active=True), label="Industry",
-        empty_label="Choose a sector", widget=forms.Select(attrs=INPUT),
+        required=False, empty_label="Choose a sector", widget=forms.Select(attrs=INPUT),
     )
     country = forms.ModelChoiceField(
         queryset=Country.objects.filter(is_active=True), label="Country",
-        empty_label="Choose a country", widget=forms.Select(attrs=INPUT),
+        required=False, empty_label="Choose a country", widget=forms.Select(attrs=INPUT),
     )
     budget = forms.ModelChoiceField(
         queryset=BudgetRange.objects.filter(is_active=True), label="Estimated budget",
-        empty_label="Choose a budget", widget=forms.Select(attrs=INPUT),
+        required=False, empty_label="Choose a budget", widget=forms.Select(attrs=INPUT),
     )
     target_customers = forms.CharField(
-        label="Target customers", max_length=500,
+        label="Target customers", max_length=500, required=False,
         widget=forms.TextInput(attrs={**INPUT, "placeholder": "For example: parents of students in grades 6 to 10"}),
     )
     business_type = forms.ModelChoiceField(
         queryset=BusinessType.objects.filter(is_active=True), label="Business model",
-        empty_label="Choose online, offline or hybrid", widget=forms.Select(attrs=INPUT),
+        required=False, empty_label="Choose online, offline or hybrid", widget=forms.Select(attrs=INPUT),
     )
 
     # Advanced options (optional)
@@ -53,15 +53,15 @@ class ValidationForm(forms.Form):
     def to_variables(self):
         data = self.cleaned_data
         return {
-            "business_name": data["business_name"],
-            "business_description": data["business_description"],
-            "industry": data["industry"].name,
-            "country": data["country"].name,
+            "business_name": data.get("business_name", ""),
+            "business_description": data.get("business_description", ""),
+            "industry": data["industry"].name if data.get("industry") else "",
+            "country": data["country"].name if data.get("country") else "",
             "state": data.get("state", ""),
             "city": data.get("city", ""),
-            "budget": data["budget"].name,
-            "target_audience": data["target_customers"],
-            "business_type": data["business_type"].name,
+            "budget": data["budget"].name if data.get("budget") else "",
+            "target_audience": data.get("target_customers", ""),
+            "business_type": data["business_type"].name if data.get("business_type") else "",
             "team_size": data.get("team_size", ""),
             "additional_requirements": data.get("additional_info", ""),
         }
@@ -81,7 +81,9 @@ def initial_from_names(values):
     return {
         "business_name": values.get("business_name", ""),
         "business_description": values.get("business_description", ""),
-        "industry": pk(BusinessSector, values.get("industry")),
+        # Discovery can store several sectors ("A, B"); pre-fill the first one that matches.
+        "industry": next((pk(BusinessSector, name.strip()) for name in str(values.get("industry") or "").split(",")
+                          if pk(BusinessSector, name.strip())), None),
         "country": pk(Country, values.get("country")),
         "budget": pk(BudgetRange, values.get("budget")),
         "business_type": pk(BusinessType, values.get("business_type")),

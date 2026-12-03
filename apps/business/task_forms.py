@@ -7,7 +7,7 @@ PHASE_CHOICES = [("", "No phase")] + [(str(n), f"Phase {n}") for n in range(1, 6
 
 
 class TaskForm(forms.Form):
-    title = forms.CharField(label="Task", max_length=200, widget=forms.TextInput(attrs=INPUT))
+    title = forms.CharField(label="Task", max_length=200, required=False, widget=forms.TextInput(attrs=INPUT))
     description = forms.CharField(label="Description", required=False, max_length=5000,
                                   widget=forms.Textarea(attrs={**INPUT, "rows": 3}))
     phase_number = forms.ChoiceField(label="Roadmap phase", choices=PHASE_CHOICES, required=False,
@@ -16,7 +16,7 @@ class TaskForm(forms.Form):
                                         required=False, empty_label="No department",
                                         widget=forms.Select(attrs=INPUT))
     priority = forms.ChoiceField(label="Priority", choices=Task.Priority.choices, initial="medium",
-                                 widget=forms.Select(attrs=INPUT))
+                                 required=False, widget=forms.Select(attrs=INPUT))
     start_date = forms.DateField(label="Start date", required=False, widget=forms.DateInput(attrs={**INPUT, "type": "date"}))
     due_date = forms.DateField(label="Due date", required=False, widget=forms.DateInput(attrs={**INPUT, "type": "date"}))
     estimated_duration_days = forms.IntegerField(label="Estimated days", required=False, min_value=0, max_value=3650,
@@ -53,12 +53,12 @@ class TaskForm(forms.Form):
 
     def apply_to(self, task):
         data = self.cleaned_data
-        task.title = data["title"].strip()
+        task.title = (data.get("title") or "").strip() or "Untitled task"
         task.description = data.get("description", "").strip()
         phase = data.get("phase_number")
         task.phase_number = int(phase) if phase else None
         task.department = data.get("department")
-        task.priority = data["priority"]
+        task.priority = data.get("priority") or "medium"
         task.start_date = data.get("start_date")
         task.due_date = data.get("due_date")
         task.estimated_duration_days = data.get("estimated_duration_days") or None
