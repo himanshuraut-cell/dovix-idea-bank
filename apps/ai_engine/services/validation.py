@@ -183,6 +183,26 @@ def response_instructions(schema):
     return "\n".join(lines)
 
 
+def match_choice(value, choices):
+    """Map a model's wording onto one of the allowed choices, e.g. "medium (assumption)" -> "medium".
+
+    Only the wording is matched; nothing is invented. Returns None when no allowed choice is recognisable.
+    """
+    text = str(value).strip().lower()
+    options = [c for c in choices if isinstance(c, str)]
+    for option in options:
+        if option.lower() == text:
+            return option
+    # The first word or phrase before any note, such as "(assumption)", " - ", ":" or ",".
+    lead = re.split(r"\s*(?:\(|\[|-|:|,|;|/)\s*", text)[0].strip()
+    for option in options:
+        if option.lower() == lead:
+            return option
+    words = set(re.findall(r"[a-z]+", text))
+    hits = [option for option in options if option.lower() in words]
+    return hits[0] if len(hits) == 1 else None
+
+
 def coerce_types(value, schema):
     """Adapt harmless shape differences before validation.
 
@@ -193,9 +213,9 @@ def coerce_types(value, schema):
         return value
     choices = schema.get("enum")
     if choices and isinstance(value, str):
-        for choice in choices:
-            if isinstance(choice, str) and choice.lower() == value.strip().lower():
-                return choice
+        matched = match_choice(value, choices)
+        if matched is not None:
+            return matched
     expected = schema.get("type")
     if expected == "string" and isinstance(value, (list, dict)):
         return _as_text(value)

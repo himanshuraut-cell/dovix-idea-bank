@@ -786,3 +786,35 @@ class SchemaRepairTests(TestCase):
         text = response_instructions(self.gap_schema)
         self.assertIn("gaps: a list of objects, each with these fields: title.", text)
         self.assertIn("exactly these field names", text)
+
+
+class EnumNoteTests(TestCase):
+    """Models often add a note to an allowed value, e.g. "medium (assumption)". That must still validate."""
+
+    def test_choice_with_note_is_accepted(self):
+        from .services.validation import parse_and_validate
+
+        schema = {
+            "type": "object", "required": ["ideas"],
+            "properties": {"ideas": {"type": "array", "items": {
+                "type": "object", "required": ["title", "competition_level"],
+                "properties": {
+                    "title": {"type": "string"},
+                    "competition_level": {"type": "string", "enum": ["low", "medium", "high"]},
+                },
+            }}},
+        }
+        text = json.dumps({"ideas": [
+            {"title": "A", "competition_level": "medium (assumption)"},
+            {"title": "B", "competition_level": "High"},
+        ]})
+        data = parse_and_validate(text, schema)
+        self.assertEqual([i["competition_level"] for i in data["ideas"]], ["medium", "high"])
+
+    def test_unrecognisable_choice_still_fails(self):
+        from .services.validation import ResponseInvalid, parse_and_validate
+
+        schema = {"type": "object", "required": ["level"],
+                  "properties": {"level": {"type": "string", "enum": ["low", "medium", "high"]}}}
+        with self.assertRaises(ResponseInvalid):
+            parse_and_validate(json.dumps({"level": "unknown"}), schema)
