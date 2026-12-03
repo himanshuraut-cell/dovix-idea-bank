@@ -720,3 +720,14 @@ a:hover { color: var(--brand-hover); }
 .multi-select-option:hover { background: var(--highlight-bg); }
 .multi-select-option.is-checked { background: var(--nav-active); color: var(--brand); font-weight: 500; }
 .multi-select-option input[type="checkbox"] { width: 16px; height: 16px; margin: 0; flex-shrink: 0; accent-color: var(--brand); cursor: pointer; }
+
+/* Multi-select: one line in the closed box, with the first choice and a count; the menu scrolls on small screens. */
+.multi-select-summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  width: 100%; min-height: 44px; text-align: left; cursor: pointer;
+}
+.multi-select-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.multi-select-menu { max-height: min(320px, 60vh); overflow-y: auto; z-index: 20; }
+@media (max-width: 640px) {
+  .multi-select-summary { font-size: var(--fs-body); }
+}

@@ -86,7 +86,7 @@
         change.type = "button";
         change.className = "btn btn-ghost btn-sm";
         change.textContent = "Change";
-        change.addEventListener("click", function () { show(index); });
+        change.addEventListener("click", function () { show(index, true); });
         head.appendChild(title);
         head.appendChild(change);
         section.appendChild(head);
@@ -133,7 +133,7 @@
       return true;
     }
 
-    function show(index) {
+    function show(index, scroll) {
       current = Math.max(0, Math.min(index, reviewIndex));
       steps.forEach(function (step, i) { setHidden(step, i !== current); });
       setHidden(review, current !== reviewIndex);
@@ -147,15 +147,18 @@
         else dot.removeAttribute("aria-current");
       });
       if (current === reviewIndex) buildReview();
-      var top = form.getBoundingClientRect().top + window.pageYOffset - 90;
-      window.scrollTo({ top: top, behavior: "auto" });
+      // Only move the page when the user changes step, and only if the form is out of view.
+      // On first load the page stays at the top, so the title and intro are visible.
+      if (scroll && form.getBoundingClientRect().top < 0) {
+        window.scrollTo({ top: form.getBoundingClientRect().top + window.pageYOffset - 90, behavior: "auto" });
+      }
       var firstField = current < reviewIndex ? steps[current].querySelector("input:not([type=hidden]), select, textarea") : null;
       if (firstField && !firstField.matches(":checked")) firstField.focus({ preventScroll: true });
     }
 
-    back.addEventListener("click", function () { show(current - 1); });
+    back.addEventListener("click", function () { show(current - 1, true); });
     next.addEventListener("click", function () {
-      if (validateStep(current)) show(current + 1);
+      if (validateStep(current)) show(current + 1, true);
     });
 
     // Enter in a text field must not submit before the review step.

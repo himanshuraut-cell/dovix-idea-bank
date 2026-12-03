@@ -49,20 +49,24 @@
           <a class="lp-btn lp-btn-light" href="#how">See how it works</a>
         </div>
       </div>
-      <div class="lp-hero-visual" aria-hidden="true">
-        <div class="lp-hero-card">
-          <span class="lp-hero-card-icon"><i class="fa-solid fa-lightbulb"></i></span>
+      <nav class="lp-hero-visual" aria-label="Where to start">
+        <p class="lp-hero-visual-title">Where do you want to start?</p>
+        <a class="lp-hero-card" href="{% url 'business:discover' %}">
+          <span class="lp-hero-card-icon"><i class="fa-solid fa-lightbulb" aria-hidden="true"></i></span>
           <div><strong>Discover</strong><span>Ideas that fit your skills, location and budget</span></div>
-        </div>
-        <div class="lp-hero-card">
-          <span class="lp-hero-card-icon"><i class="fa-solid fa-clipboard-check"></i></span>
+          <span class="lp-hero-card-go">Start <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+        </a>
+        <a class="lp-hero-card" href="{% url 'business:validate' %}">
+          <span class="lp-hero-card-icon"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i></span>
           <div><strong>Validate</strong><span>A preliminary report with risks and what to check next</span></div>
-        </div>
-        <div class="lp-hero-card">
-          <span class="lp-hero-card-icon"><i class="fa-solid fa-route"></i></span>
+          <span class="lp-hero-card-go">Start <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+        </a>
+        <a class="lp-hero-card" href="{% url 'business:roadmap_form' %}">
+          <span class="lp-hero-card-icon"><i class="fa-solid fa-route" aria-hidden="true"></i></span>
           <div><strong>Plan</strong><span>A five-phase roadmap that becomes tasks and a daily plan</span></div>
-        </div>
-      </div>
+          <span class="lp-hero-card-go">Start <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+        </a>
+      </nav>
       </div>
     </section>
   </div>

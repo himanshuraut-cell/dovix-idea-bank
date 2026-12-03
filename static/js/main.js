@@ -191,7 +191,17 @@
       var label = box.closest("label");
       return label ? label.textContent.trim() : box.value;
     });
-    button.textContent = names.length ? names.join(", ") : PLACEHOLDER;
+    var text = button.querySelector(".multi-select-text");
+    if (!text) {
+      text = document.createElement("span");
+      text.className = "multi-select-text";
+      button.textContent = "";
+      button.appendChild(text);
+    }
+    // Show only the first ticked option; the count shows how many more are ticked.
+    text.textContent = names.length
+      ? names[0] + (names.length > 1 ? " +" + (names.length - 1) : "")
+      : PLACEHOLDER;
     button.classList.toggle("has-value", names.length > 0);
     root.querySelectorAll(".multi-select-option").forEach(function (option) {
       var box = option.querySelector("input[type=checkbox]");

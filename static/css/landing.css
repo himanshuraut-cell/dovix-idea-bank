@@ -228,3 +228,20 @@ body.lp-body .site-main { padding: 0; }
 .lp-cta .lp-btn-dark:hover { background: #FDFCF8; color: #252B30; }
 .lp-hero-card-icon { background: #343E46; }
 .lp-capabilities::before { display: none; }
+
+/* Hero starting points: clear, clickable cards. */
+.lp-hero-visual-title { margin: 0 0 4px; font-size: 13px; font-weight: 500; color: var(--lp-muted); }
+.lp-hero-card { text-decoration: none; color: var(--lp-text); transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s; }
+.lp-hero-card:hover, .lp-hero-card:focus-visible {
+  transform: translateY(-2px); border-color: var(--lp-dark); box-shadow: 0 6px 18px rgba(37, 43, 48, 0.10);
+  text-decoration: none; color: var(--lp-text);
+}
+.lp-hero-card:focus-visible { outline: 2px solid var(--lp-dark); outline-offset: 3px; }
+.lp-hero-card > div { flex: 1 1 auto; min-width: 0; }
+.lp-hero-card-go {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px;
+  font-size: 13px; font-weight: 500; color: var(--lp-dark); white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .lp-hero-visual-title { margin-top: 8px; }
+}
