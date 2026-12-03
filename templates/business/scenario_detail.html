@@ -1,0 +1,91 @@
+{% extends "app_base.html" %}
+{% load ui_format %}
+
+{% block body_class %}app-body{% endblock %}
+
+{% block app_content %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+<section class="container">
+
+  <header class="page-head">
+    <h1>{{ scenario.name }}</h1>
+    <p class="muted">{{ preset_label }} scenario &middot; {{ base.horizon_months }} months &middot; saved {{ scenario.created_at|date:"d M Y" }}</p>
+  </header>
+
+  {% for warning in summary.warnings %}<div class="flash flash-info"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> <span>{{ warning }}</span></div>{% endfor %}
+
+  <div class="stat-row">
+    <div class="card stat-card"><span class="muted">Net profit</span><strong>{{ summary.net_profit|floatformat:2 }}</strong></div>
+    <div class="card stat-card"><span class="muted">Break-even</span><strong>{% if summary.break_even_month %}Month {{ summary.break_even_month }}{% else %}Not reached{% endif %}</strong></div>
+    <div class="card stat-card"><span class="muted">Investment recovered</span><strong>{% if summary.payback_month %}Month {{ summary.payback_month }}{% else %}Not reached{% endif %}</strong></div>
+    <div class="card stat-card"><span class="muted">ROI</span><strong>{% if summary.roi_pct is None %}Not available{% else %}{{ summary.roi_pct }}%{% endif %}</strong></div>
+  </div>
+
+  <section class="card">
+    <h2 class="h4">Cumulative cash</h2>
+    <div class="chart-box"><canvas id="sim-cumulative" role="img" aria-label="Cumulative cash over the projection"></canvas></div>
+  </section>
+
+  <section class="card">
+    <h2 class="h4">Monthly projection</h2>
+    <div class="chart-box"><canvas id="sim-monthly" role="img" aria-label="Monthly revenue, expenses and profit"></canvas></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Month</th><th>Customers</th><th>Revenue</th><th>Expenses</th><th>Profit</th><th>Cumulative cash</th></tr></thead>
+        <tbody>
+          {% for row in months %}
+            <tr><td>{{ row.month }}</td><td>{{ row.customers }}</td><td>{{ row.revenue|floatformat:2 }}</td><td>{{ row.expenses|floatformat:2 }}</td><td>{{ row.profit|floatformat:2 }}</td><td>{{ row.cumulative_cash|floatformat:2 }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card action-card">
+    <h2 class="h4">AI recommendations</h2>
+    <p class="muted">The AI reads the figures above and suggests what to change. It does not recalculate them.</p>
+    {% if scenario.recommendations %}
+      <ul class="plain-list">
+        {% for item in scenario.recommendations %}
+          <li><strong>{{ item.title }}</strong>{% if item.area %} <span class="ui-badge ui-badge--info">{{ item.area|readable }}</span>{% endif %}{% if item.detail %}<p class="muted">{{ item.detail }}</p>{% endif %}</li>
+        {% endfor %}
+      </ul>
+      <p class="fine-print">Updated {{ scenario.recommendations_at|date:"d M Y H:i" }}</p>
+    {% endif %}
+    <form method="post" action="{% url 'business:scenario_recommend' execution.pk scenario.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-outline"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> {% if scenario.recommendations %}Refresh recommendations{% else %}Get AI recommendations{% endif %}</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2 class="h4">Delete this scenario</h2>
+    <form method="post" action="{% url 'business:scenario_delete' execution.pk scenario.pk %}" data-confirm="This cannot be undone." data-confirm-title="Delete this scenario?" data-confirm-ok="Delete" data-confirm-danger>
+      {% csrf_token %}
+      <button type="submit" class="btn btn-ghost btn-sm danger">Delete scenario</button>
+    </form>
+  </section>
+</section>
+
+{{ chart|json_script:"sim-chart-data" }}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    var data = JSON.parse(document.getElementById("sim-chart-data").textContent);
+    if (typeof Chart === "undefined") { return; }
+    new Chart(document.getElementById("sim-cumulative"), {
+      type: "line",
+      data: { labels: data.labels, datasets: data.cumulative.map(function (s) { return { label: s.label, data: s.data, tension: 0.25 }; }) },
+      options: { responsive: true, scales: { x: { title: { display: true, text: "Month" } } } }
+    });
+    new Chart(document.getElementById("sim-monthly"), {
+      type: "bar",
+      data: { labels: data.labels, datasets: [
+        { label: "Revenue", data: data.monthly.revenue, backgroundColor: "rgba(0, 87, 230, 0.5)" },
+        { label: "Expenses", data: data.monthly.expenses, backgroundColor: "rgba(130, 125, 118, 0.6)" },
+        { label: "Profit", data: data.monthly.profit, type: "line", borderColor: "#059669", tension: 0.25 }
+      ] },
+      options: { responsive: true, scales: { x: { title: { display: true, text: "Month" } } } }
+    });
+  });
+</script>
+{% endblock %}

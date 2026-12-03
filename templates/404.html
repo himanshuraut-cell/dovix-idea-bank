@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Page not found | {{ website.site_name }}{% endblock %}
+
+{% block content %}
+<section class="container narrow">
+  <div class="empty-state">
+    <span class="empty-icon"><i class="fa-solid fa-compass" aria-hidden="true"></i></span>
+    <h1>Page not found</h1>
+    <p class="muted">The page you were looking for does not exist, or you may not have access to it.</p>
+    <a class="btn btn-outline" href="{% url 'core:home' %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to home</a>
+  </div>
+</section>
+{% endblock %}

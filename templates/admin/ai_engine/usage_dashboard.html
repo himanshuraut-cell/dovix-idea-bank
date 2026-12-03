@@ -1,0 +1,55 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">Home</a>
+  &rsaquo; <a href="{{ back_url }}">AI request logs</a>
+  &rsaquo; Usage dashboard
+</div>
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+  <h2>Requests (jobs) in the last 30 days</h2>
+  <table>
+    <tbody>
+      <tr><th scope="row">Total requests</th><td>{{ job_totals.total }}</td></tr>
+      <tr><th scope="row">Successful</th><td>{{ job_totals.succeeded }}</td></tr>
+      <tr><th scope="row">Failed</th><td>{{ job_totals.failed }}</td></tr>
+      <tr><th scope="row">Guest requests</th><td>{{ job_totals.guest }}</td></tr>
+      <tr><th scope="row">Registered user requests</th><td>{{ job_totals.registered }}</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Provider calls (attempts)</h2>
+  <table>
+    <tbody>
+      <tr><th scope="row">Attempts including retries and fallbacks</th><td>{{ log_totals.attempts|default:0 }}</td></tr>
+      <tr><th scope="row">Input tokens</th><td>{{ log_totals.input_tokens|default:0 }}</td></tr>
+      <tr><th scope="row">Output tokens</th><td>{{ log_totals.output_tokens|default:0 }}</td></tr>
+      <tr><th scope="row">Estimated API expenditure (USD)</th><td>{{ log_totals.cost|default:0 }}</td></tr>
+      <tr><th scope="row">Average response time (ms)</th><td>{{ log_totals.latency|default_if_none:"-"|floatformat:0 }}</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Most used models</h2>
+  <table>
+    <thead><tr><th>Model</th><th>Calls</th></tr></thead>
+    <tbody>
+      {% for row in top_models %}<tr><td>{{ row.model_id_text }}</td><td>{{ row.n }}</td></tr>
+      {% empty %}<tr><td colspan="2">No calls in this period.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+
+  <h2>Most used features</h2>
+  <table>
+    <thead><tr><th>Feature</th><th>Calls</th></tr></thead>
+    <tbody>
+      {% for row in top_features %}<tr><td>{{ row.feature_identifier }}</td><td>{{ row.n }}</td></tr>
+      {% empty %}<tr><td colspan="2">No calls in this period.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+
+  <p class="help">Cost figures are estimates calculated from the prices entered on each model. Check your provider's billing for actual charges.</p>
+</div>
+{% endblock %}

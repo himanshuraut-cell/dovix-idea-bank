@@ -1,0 +1,331 @@
+{% extends "app_base.html" %}
+{% load ui_format %}
+
+{% block body_class %}app-body{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+{% endblock %}
+
+{% block app_content %}
+<section class="container">
+  {% if switcher|length > 1 %}
+    <nav class="business-switcher" aria-label="Switch business">
+      {% for other in switcher %}
+        <a class="chip {% if other.pk == execution.pk %}is-active{% endif %}" href="{% url 'business:execution_workspace' other.pk %}"
+           {% if other.pk == execution.pk %}aria-current="page"{% endif %}>{{ other.name }}</a>
+      {% endfor %}
+    </nav>
+  {% endif %}
+
+  <header class="page-head business-head">
+    <h1>{{ business.name }}</h1>
+    <ul class="business-meta">
+      <li><span class="ui-badge ui-badge--{{ business.status|status_class }}">{{ business.status }}</span></li>
+      {% if business.sector %}<li>{{ business.sector }}</li>{% endif %}
+      {% if business.target_launch_date %}<li>Target launch {{ business.target_launch_date|date:"d M Y" }}</li>{% endif %}
+      {% if business.start_date %}<li>Started {{ business.start_date|date:"d M Y" }}</li>{% endif %}
+    </ul>
+    {% if business.description %}<p class="business-description">{{ business.description }}</p>{% endif %}
+  </header>
+
+  <div class="quick-actions" role="navigation" aria-label="Quick actions">
+    {% if tasks_enabled %}
+      <a class="quick-action" href="{% url 'business:tasks' execution.pk %}?add=1#add-task"><span class="option-icon"><i class="fa-solid fa-plus" aria-hidden="true"></i></span><span><strong>Add task</strong><small>Create a task for this business</small></span></a>
+    {% endif %}
+    <a class="quick-action" href="{% url 'business:roadmap_detail' roadmap.pk %}"><span class="option-icon"><i class="fa-solid fa-route" aria-hidden="true"></i></span><span><strong>View roadmap</strong><small>The five phases and their content</small></span></a>
+    {% if virtual_enabled %}<a class="quick-action" href="{% url 'business:ai_departments' execution.pk %}"><span class="option-icon"><i class="fa-solid fa-users-gear" aria-hidden="true"></i></span><span><strong>AI departments</strong><small>Chat with CEO, CTO, CFO, CMO, Legal and Sales</small></span></a>{% endif %}
+    {% if competitors_enabled %}<a class="quick-action" href="{% url 'business:competitors' execution.pk %}"><span class="option-icon"><i class="fa-solid fa-binoculars" aria-hidden="true"></i></span><span><strong>Competitors</strong><small>Watch rivals' prices and offers</small></span></a>{% endif %}
+    {% if simulator_enabled %}<a class="quick-action" href="{% url 'business:simulator' execution.pk %}"><span class="option-icon"><i class="fa-solid fa-chart-line" aria-hidden="true"></i></span><span><strong>Profit forecast</strong><small>Test prices, costs and growth</small></span></a>{% endif %}
+    {% if finance_enabled %}
+      <a class="quick-action" href="{% url 'business:finance' execution.pk %}?kind=investment#record"><span class="option-icon"><i class="fa-solid fa-coins" aria-hidden="true"></i></span><span><strong>Record investment</strong><small>Add capital you have put in</small></span></a>
+      <a class="quick-action" href="{% url 'business:finance' execution.pk %}?kind=revenue#record"><span class="option-icon"><i class="fa-solid fa-arrow-trend-up" aria-hidden="true"></i></span><span><strong>Record revenue</strong><small>Add money earned</small></span></a>
+    {% endif %}
+    {% if gaps_enabled %}
+      <a class="quick-action" href="{% url 'business:audit' execution.pk %}"><span class="option-icon"><i class="fa-solid fa-magnifying-glass-chart" aria-hidden="true"></i></span><span><strong>Run risk check</strong><small>Find missing requirements and risks</small></span></a>
+    {% else %}
+      <span class="quick-action is-disabled" aria-disabled="true"><span class="option-icon"><i class="fa-solid fa-magnifying-glass-chart" aria-hidden="true"></i></span><span><strong>Run risk check</strong><small>Not available yet <em class="soon">Soon</em></small></span></span>
+    {% endif %}
+    {% if plan_enabled %}
+      <a class="quick-action" href="{% url 'business:daily_plan' execution.pk %}"><span class="option-icon"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i></span><span><strong>Today's plan</strong><small>What to do today, in order</small></span></a>
+    {% else %}
+      <span class="quick-action is-disabled" aria-disabled="true"><span class="option-icon"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i></span><span><strong>Today's plan</strong><small>Not available yet <em class="soon">Soon</em></small></span></span>
+    {% endif %}
+  </div>
+
+  <div class="stat-row">
+    <div class="card stat-card"><span class="muted">Readiness</span><strong>{{ readiness_label }}</strong><small class="fine-print">Completed task weight, not the chance of success</small></div>
+    <div class="card stat-card"><span class="muted">Estimated investment</span><strong>{% if money.estimated_investment is None %}Not set{% else %}{{ money.estimated_investment|floatformat:0 }}{% endif %}</strong><small class="fine-print">AI estimate from roadmap phase 2</small></div>
+    <div class="card stat-card"><span class="muted">Actual investment</span><strong>{{ money.actual_investment|floatformat:2 }}</strong><small class="fine-print">Recorded by you</small></div>
+    <div class="card stat-card"><span class="muted">Revenue this month</span><strong>{{ money.monthly_revenue|floatformat:2 }}</strong><small class="fine-print">Total recorded: {{ money.revenue|floatformat:2 }}</small></div>
+  </div>
+
+  <div class="stat-row">
+    <div class="card stat-card"><span class="muted">Total tasks</span><strong>{{ tasks.total }}</strong></div>
+    <div class="card stat-card"><span class="muted">Completed</span><strong>{{ tasks.completed }}</strong></div>
+    <div class="card stat-card"><span class="muted">Pending</span><strong>{{ tasks.pending }}</strong></div>
+    <div class="card stat-card"><span class="muted">Blocked</span><strong>{{ tasks.blocked }}</strong></div>
+    <div class="card stat-card"><span class="muted">Overdue</span><strong>{{ tasks.overdue }}</strong></div>
+  </div>
+
+  <div class="dashboard-grid">
+    <section class="card dash-panel">
+      <div class="panel-head"><h2 class="h4">Roadmap progress</h2>{% if current_phase %}<span class="muted">Current: Phase {{ current_phase.number }}</span>{% endif %}</div>
+      <ol class="phase-progress">
+        {% for phase in phases %}
+          <li class="phase-row phase-{{ phase.status }}">
+            <div class="phase-head-line">
+              <strong>Phase {{ phase.number }}: {{ phase.title }}</strong>
+              <span class="badge">{{ phase.label }}</span>
+            </div>
+            <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ phase.percent|default:0 }}" aria-label="Phase {{ phase.number }} progress">
+              <span style="width: {{ phase.percent|default:0 }}%"></span>
+            </div>
+            <div class="fine-print">
+              {% if phase.percent is None %}Not started{% else %}{{ phase.percent }}%{% endif %}
+              &middot; {{ phase.stats.total }} tasks, {{ phase.stats.completed }} done, {{ phase.stats.blocked }} blocked
+              {% if phase.estimated_completion %}&middot; expected by {{ phase.estimated_completion|date:"d M Y" }}{% endif %}
+            </div>
+            <a class="btn btn-ghost btn-sm" href="{% url 'business:tasks' execution.pk %}?phase={{ phase.number }}">View phase</a>
+          </li>
+        {% endfor %}
+      </ol>
+      <div class="chart-box"><canvas id="phase-chart" aria-label="Phase progress chart" role="img"></canvas></div>
+    </section>
+
+    <section class="card dash-panel">
+      <div class="panel-head"><h2 class="h4">Upcoming deadlines</h2><a href="{% url 'business:tasks' execution.pk %}?due=overdue">Overdue</a></div>
+      {% for item in deadlines %}
+        <div class="dash-row">
+          <div>
+            <a href="{% url 'business:task_detail' execution.pk item.task.pk %}">{{ item.task.title }}</a>
+            <span class="fine-print">{{ item.task.due_date|date:"d M Y" }}{% if item.overdue %} &middot; <span class="overdue">overdue</span>{% endif %}</span>
+          </div>
+        </div>
+      {% empty %}
+        <p class="muted">Nothing due in the next two weeks.</p>
+      {% endfor %}
+
+      <div class="panel-head section-gap"><h2 class="h4">Suggested for today</h2></div>
+      <p class="fine-print">Taken from your open tasks in priority order. Not an AI plan.</p>
+      {% for task in focus %}
+        <div class="dash-row"><a href="{% url 'business:task_detail' execution.pk task.pk %}">{{ task.title }}</a><span class="badge priority-{{ task.priority }}">{{ task.get_priority_display }}</span></div>
+      {% empty %}
+        <p class="muted">No open tasks. <a href="{% url 'business:task_drafts' execution.pk %}">Generate tasks</a> from your roadmap.</p>
+      {% endfor %}
+    </section>
+
+    <section class="card dash-panel">
+      <div class="panel-head"><h2 class="h4">Departments</h2><span class="muted">{{ active_departments|length }} active</span></div>
+      {% for row in departments %}
+        <div class="dash-row">
+          <div><i class="{{ row.department.icon_class }}" aria-hidden="true"></i> {{ row.department.name }}
+            <span class="fine-print">{% if row.percent is None %}Not started{% else %}{{ row.percent }}%{% endif %} &middot; {{ row.stats.total }} tasks</span>
+          </div>
+        </div>
+      {% empty %}
+        <p class="muted">No active departments.</p>
+      {% endfor %}
+      <div class="chart-box"><canvas id="status-chart" aria-label="Task status chart" role="img"></canvas></div>
+    </section>
+
+    <section class="card dash-panel">
+      <div class="panel-head"><h2 class="h4">Recent activity</h2><a href="{% url 'business:activity' execution.pk %}">View all</a></div>
+      {% for item in activity %}
+        <div class="dash-row"><span>{{ item.detail }}</span><span class="fine-print">{{ item.created_at|date:"d M, H:i" }}</span></div>
+      {% empty %}
+        <p class="muted">No activity yet.</p>
+      {% endfor %}
+    </section>
+  </div>
+
+  <section class="card dept-section" aria-labelledby="dept-heading">
+    <div class="dept-head">
+      <div>
+        <h2 class="h4" id="dept-heading">Departments</h2>
+        <p class="fine-print">{{ active_departments|length }} active{% if archived_departments %} &middot; {{ archived_departments|length }} archived{% endif %}</p>
+      </div>
+      <div class="dept-head-actions">
+        {% if tasks_enabled %}<a class="btn btn-outline btn-sm" href="{% url 'business:tasks' execution.pk %}"><i class="fa-solid fa-list-check" aria-hidden="true"></i> All tasks</a>{% endif %}
+        {% if tasks_enabled %}<a class="btn btn-outline btn-sm" href="{% url 'business:task_drafts' execution.pk %}"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Review AI tasks</a>{% endif %}
+        {% if department_enabled %}
+          <form method="post" action="{% url 'business:department_suggest' execution.pk %}" class="inline-form">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline btn-sm"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Suggest with AI</button>
+          </form>
+          <button type="button" class="btn btn-primary btn-sm" data-dept-add-toggle aria-expanded="false" aria-controls="dept-add">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i> Add department
+          </button>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if department_enabled %}
+      <div class="dept-add" id="dept-add" hidden>
+        <div class="comp-card-head">
+          <h3 class="h5">New department</h3>
+          <button type="button" class="btn btn-ghost btn-sm" data-dept-add-cancel>Cancel</button>
+        </div>
+        <form method="post" action="{% url 'business:department_add' execution.pk %}" class="stack">
+          {% csrf_token %}
+          {% for field in department_form %}{% include "partials/form_field.html" %}{% endfor %}
+          <div class="actions">
+            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add department</button>
+          </div>
+        </form>
+      </div>
+    {% endif %}
+
+    {% if active_departments %}
+      <div class="dept-grid">
+        {% for department in active_departments %}
+          <article class="dept-card">
+            <div class="dept-card-top">
+              <span class="dept-icon" aria-hidden="true"><i class="{{ department.icon_class }}"></i></span>
+              <h3 class="h5">{{ department.name }}</h3>
+            </div>
+            {% if department.description %}<p class="dept-desc">{{ department.description }}</p>{% else %}<p class="dept-desc muted">No description yet.</p>{% endif %}
+            {% if department_enabled %}
+              <div class="dept-card-foot">
+                <button type="button" class="dept-edit-btn" data-dept-edit="dept-dialog-{{ department.pk }}" aria-haspopup="dialog">
+                  <i class="fa-solid fa-pen" aria-hidden="true"></i> Edit or archive
+                </button>
+              </div>
+              <dialog class="dept-dialog" id="dept-dialog-{{ department.pk }}" aria-labelledby="dept-dialog-title-{{ department.pk }}">
+                <div class="dept-dialog-card">
+                  <div class="dept-dialog-head">
+                    <h3 class="h4" id="dept-dialog-title-{{ department.pk }}">Edit {{ department.name }}</h3>
+                    <button type="button" class="dept-dialog-close" data-dept-close aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                  </div>
+                  <form method="post" action="{% url 'business:department_update' execution.pk department.pk %}" class="stack">
+                    {% csrf_token %}
+                    <div class="form-group">
+                      <label class="form-label" for="dept-name-{{ department.pk }}">Name</label>
+                      <input id="dept-name-{{ department.pk }}" class="form-input" type="text" name="name" value="{{ department.name }}" maxlength="120" required>
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label" for="dept-icon-{{ department.pk }}">Icon class</label>
+                      <input id="dept-icon-{{ department.pk }}" class="form-input" type="text" name="icon_class" value="{{ department.icon_class }}" maxlength="80">
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label" for="dept-desc-{{ department.pk }}">Description</label>
+                      <textarea id="dept-desc-{{ department.pk }}" class="form-input" name="description" rows="2">{{ department.description }}</textarea>
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label" for="dept-obj-{{ department.pk }}">Objectives</label>
+                      <textarea id="dept-obj-{{ department.pk }}" class="form-input" name="objectives" rows="3">{{ department.objectives }}</textarea>
+                    </div>
+                    <div class="dept-dialog-actions">
+                      <button type="button" class="btn btn-ghost btn-sm" data-dept-close>Cancel</button>
+                      <button type="submit" class="btn btn-primary btn-sm">Save changes</button>
+                    </div>
+                  </form>
+                  <form method="post" action="{% url 'business:department_archive' execution.pk department.pk %}" class="dept-archive-form" data-confirm="Its tasks stay, but the department will no longer appear on this page." data-confirm-title="Archive this department?" data-confirm-ok="Archive" data-confirm-danger>
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="archive">
+                    <button type="submit" class="btn btn-ghost btn-sm danger">Archive this department</button>
+                  </form>
+                </div>
+              </dialog>
+            {% endif %}
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted">No active departments. Click <strong>Add department</strong> above, or restore an archived one.</p>
+    {% endif %}
+  </section>
+
+  {% if archived_departments %}
+    <section class="card dept-archived">
+      <details>
+        <summary class="h4">Archived departments ({{ archived_departments|length }})</summary>
+        <ul class="plain-list dept-archived-list">
+          {% for department in archived_departments %}
+            <li class="dash-row">
+              <span><i class="{{ department.icon_class }}" aria-hidden="true"></i> {{ department.name }}</span>
+              {% if department_enabled %}
+                <form method="post" action="{% url 'business:department_archive' execution.pk department.pk %}" class="inline-form">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="restore">
+                  <button type="submit" class="btn btn-ghost btn-sm">Restore</button>
+                </form>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      </details>
+    </section>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_js %}
+{{ chart|json_script:"dash-chart-data" }}
+<script>
+  (function () {
+    var data = JSON.parse(document.getElementById("dash-chart-data").textContent);
+    function draw() {
+      if (!window.Chart) return;
+      var phaseCanvas = document.getElementById("phase-chart");
+      if (phaseCanvas) {
+        new Chart(phaseCanvas, {
+          type: "bar",
+          data: { labels: data.phase_labels, datasets: [{ label: "Progress %", data: data.phase_values, backgroundColor: "#0057e6" }] },
+          options: { scales: { y: { min: 0, max: 100 } }, plugins: { legend: { display: false } } }
+        });
+      }
+      var statusCanvas = document.getElementById("status-chart");
+      if (statusCanvas) {
+        new Chart(statusCanvas, {
+          type: "doughnut",
+          data: { labels: data.status_labels, datasets: [{ data: data.status_values, backgroundColor: ["#16A34A", "#669af0", "#D97706", "#DC2626"] }] },
+          options: { plugins: { legend: { position: "bottom" } } }
+        });
+      }
+    }
+    window.addEventListener("load", draw);
+  })();
+
+  // Add-department form: opens from the header button, closes with Cancel.
+  (function () {
+    var panel = document.getElementById("dept-add");
+    if (!panel) return;
+    var toggle = document.querySelector("[data-dept-add-toggle]");
+    function setOpen(open) {
+      panel.hidden = !open;
+      if (toggle) toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open) {
+        panel.scrollIntoView({ behavior: "smooth", block: "center" });
+        var first = panel.querySelector("input");
+        if (first) first.focus();
+      }
+    }
+    if (toggle) toggle.addEventListener("click", function () { setOpen(panel.hidden); });
+    document.querySelectorAll("[data-dept-add-cancel]").forEach(function (b) {
+      b.addEventListener("click", function () { setOpen(false); });
+    });
+  })();
+
+  // Department edit dialogs: open from the card, close with Cancel, X or a click outside.
+  (function () {
+    document.querySelectorAll("[data-dept-edit]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var dialog = document.getElementById(button.getAttribute("data-dept-edit"));
+        if (dialog && dialog.showModal) dialog.showModal();
+      });
+    });
+    document.querySelectorAll("[data-dept-close]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var dialog = button.closest("dialog");
+        if (dialog) dialog.close();
+      });
+    });
+    document.querySelectorAll("dialog.dept-dialog").forEach(function (dialog) {
+      dialog.addEventListener("click", function (event) {
+        if (event.target === dialog) dialog.close();
+      });
+    });
+  })();
+</script>
+{% endblock %}

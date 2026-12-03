@@ -1,0 +1,116 @@
+{% extends app_layout %}
+
+{% block content %}
+<section class="container">
+  <header class="page-head">
+    <h1>{{ roadmap.title }}</h1>
+    <p class="muted">
+      <span class="badge {% if roadmap.status == 'completed' %}badge-success{% elif roadmap.status == 'partial' %}badge-warning{% endif %}" data-status-label>{{ roadmap.get_status_display }}</span>
+      {% if roadmap.current_stage != roadmap.get_status_display %}<span data-stage>{{ roadmap.current_stage }}</span>{% endif %}
+    </p>
+  </header>
+
+  {% if is_guest %}
+    <div class="flash flash-info" role="status">
+      <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+      <span>This roadmap is kept in this browser until {{ roadmap.expires_at|date:"d M Y, H:i" }}. <a href="{% url 'accounts:register' %}">Create a free account</a> to keep it.</span>
+    </div>
+  {% endif %}
+
+  {% if execution_enabled and not is_running and roadmap.status == "completed" or execution_enabled and roadmap.status == "partial" %}
+    <div class="card action-card execution-entry">
+      <div>
+        <h2 class="h4">Run this business</h2>
+        <p class="muted">Turn this roadmap into tasks, departments and a daily plan.</p>
+      </div>
+      {% if execution %}
+        <a class="btn btn-primary" href="{% url 'business:execution_workspace' execution.pk %}"><i class="fa-solid fa-briefcase" aria-hidden="true"></i> Open business workspace</a>
+      {% else %}
+        <a class="btn btn-primary" href="{% url 'business:execution_start' roadmap.pk %}"><i class="fa-solid fa-play" aria-hidden="true"></i> Start business execution</a>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  {% if is_running %}
+    <div class="card progress-card" data-roadmap-progress data-status-url="{% url 'business:roadmap_status' roadmap.pk %}">
+      <h2 class="h4"><i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Generating your roadmap</h2>
+      <p class="muted">Phases are generated one after another, because later phases build on earlier ones. Results appear as each phase finishes. You can leave this page; the roadmap keeps generating.</p>
+      <ol class="stage-list">
+        {% for row in rows %}
+          <li class="stage-item" data-phase="{{ row.number }}">
+            <span>Phase {{ row.number }}: {{ row.title }}</span>
+            <span class="stage-state">{% if row.phase %}{{ row.phase.get_status_display }}{% endif %}</span>
+          </li>
+        {% endfor %}
+      </ol>
+    </div>
+  {% endif %}
+
+  {% if not is_running and roadmap.status != 'queued' %}
+    <div class="card summary-card">
+      <dl class="summary-grid">
+        <div><dt>Estimated initial investment</dt><dd>{% if investment %}{{ investment|floatformat:0 }} <span class="badge">estimate</span>{% else %}Not available{% endif %}</dd></div>
+        <div><dt>Estimated launch timeline</dt><dd>{{ timeline|default:"Not available" }}</dd></div>
+        <div><dt>Phases ready</dt><dd>{{ ready_count }} of 5</dd></div>
+      </dl>
+      <div class="actions">
+        <button type="button" class="btn btn-outline btn-sm" data-print><i class="fa-solid fa-print" aria-hidden="true"></i> Print or save as PDF</button>
+        {% if finance %}<a class="btn btn-ghost btn-sm" href="#phase-2">Financial projections</a>{% endif %}
+        <a class="btn btn-ghost btn-sm" href="{% url 'business:roadmap_form' %}">New roadmap</a>
+      </div>
+      <p class="fine-print">Estimates are AI-generated from stated assumptions and are not verified. Check every legal and financial point before you act on it.</p>
+    </div>
+
+    <nav class="report-toc" aria-label="Roadmap phases">
+      {% for row in rows %}
+        <a href="#phase-{{ row.number }}">Phase {{ row.number }}: {{ row.title }}{% if row.phase and row.phase.status == 'failed' %} (needs retry){% endif %}</a>
+      {% endfor %}
+      {% if all_risks %}<a href="#risks">Important risks</a>{% endif %}
+    </nav>
+
+    {% for row in rows %}
+      {% include "business/partials/roadmap_phase.html" with row=row %}
+    {% endfor %}
+
+    {% if all_risks %}
+      <section class="card report-section" id="risks">
+        <h2 class="h4">Important risks</h2>
+        <ul class="plain-bullets">
+          {% for title, risk in all_risks %}<li><strong>{{ title }}:</strong> {{ risk }}</li>{% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    var progress = document.querySelector("[data-roadmap-progress]");
+    if (progress && window.fetch) {
+      var url = progress.getAttribute("data-status-url");
+      var timer = setInterval(function () {
+        fetch(url, { credentials: "same-origin" })
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            var stage = document.querySelector("[data-stage]");
+            if (stage) stage.textContent = data.stage;
+            data.phases.forEach(function (phase) {
+              var item = progress.querySelector('[data-phase="' + phase.number + '"] .stage-state');
+              if (item) item.textContent = phase.status_label;
+            });
+            if (!data.is_running) {
+              clearInterval(timer);
+              window.location.reload();
+            }
+          })
+          .catch(function () { /* keep polling; a short network blip should not stop progress */ });
+      }, 3000);
+    }
+    document.querySelectorAll("[data-print]").forEach(function (button) {
+      button.addEventListener("click", function () { window.print(); });
+    });
+  })();
+</script>
+{% endblock %}

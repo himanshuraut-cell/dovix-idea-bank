@@ -1,0 +1,34 @@
+<dl class="detail-list">
+  <div class="detail-row"><dt>Business concept</dt><dd>{{ idea.business_concept }}</dd></div>
+  <div class="detail-row"><dt>Problem being solved</dt><dd>{{ idea.problem_being_solved }}</dd></div>
+  <div class="detail-row"><dt>Proposed solution</dt><dd>{{ idea.proposed_solution }}</dd></div>
+  <div class="detail-row"><dt>Target audience</dt><dd>{{ idea.target_audience }}</dd></div>
+  <div class="detail-row"><dt>Market opportunity</dt><dd>{{ idea.market_opportunity }}</dd></div>
+  <div class="detail-row"><dt>Revenue model</dt><dd>{{ idea.revenue_model }}</dd></div>
+  <div class="detail-row"><dt>Estimated initial investment</dt><dd>{{ idea.estimated_initial_investment }} <span class="badge">estimate</span></dd></div>
+  <div class="detail-row"><dt>Estimated operating expenses</dt><dd>{{ idea.estimated_operating_expenses }} <span class="badge">estimate</span></dd></div>
+  <div class="detail-row"><dt>Competition level</dt><dd>{{ idea.competition_level|capfirst }}</dd></div>
+  <div class="detail-row"><dt>Implementation difficulty</dt><dd>{{ idea.implementation_difficulty|capfirst }}</dd></div>
+  <div class="detail-row"><dt>Estimated launch timeline</dt><dd>{{ idea.estimated_launch_timeline }}</dd></div>
+  <div class="detail-row"><dt>Unique selling proposition</dt><dd>{{ idea.unique_selling_proposition }}</dd></div>
+  <div class="detail-row">
+    <dt>Required skills</dt>
+    <dd><ul class="plain-bullets">{% for item in idea.required_skills %}<li>{{ item }}</li>{% endfor %}</ul></dd>
+  </div>
+  <div class="detail-row">
+    <dt>Required resources</dt>
+    <dd><ul class="plain-bullets">{% for item in idea.required_resources %}<li>{{ item }}</li>{% endfor %}</ul></dd>
+  </div>
+  <div class="detail-row">
+    <dt>Potential risks</dt>
+    <dd><ul class="plain-bullets">{% for item in idea.potential_risks %}<li>{{ item }}</li>{% endfor %}</ul></dd>
+  </div>
+  <div class="detail-row">
+    <dt>Why it matches your profile</dt>
+    <dd><ul class="plain-bullets">{% for item in idea.match_reasons %}<li>{{ item }}</li>{% endfor %}</ul></dd>
+  </div>
+  <div class="detail-row">
+    <dt>Assumptions behind the estimates</dt>
+    <dd><ul class="plain-bullets">{% for item in idea.assumptions %}<li>{{ item }}</li>{% endfor %}</ul></dd>
+  </div>
+</dl>

@@ -1,0 +1,6 @@
+{% extends base_template %}
+
+{% block body_class %}{% if user.is_authenticated %}app-body{% else %}public-body{% endif %}{% endblock %}
+
+{% block app_content %}{% include "business/partials/business_deleted_body.html" %}{% endblock %}
+{% block content %}{% include "business/partials/business_deleted_body.html" %}{% endblock %}

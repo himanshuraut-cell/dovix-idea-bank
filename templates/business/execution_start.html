@@ -1,0 +1,48 @@
+{% extends "app_base.html" %}
+
+{% block body_class %}app-body{% endblock %}
+
+{% block app_content %}
+<section class="container narrow">
+
+  <header class="page-head">
+    <h1>Start business execution</h1>
+    <p class="muted">Check these details first. They are taken from your roadmap and used to set up the business workspace.</p>
+  </header>
+
+  <div class="card">
+    <dl class="detail-list">
+      <div class="detail-row"><dt>Business</dt><dd>{{ roadmap.title }}</dd></div>
+      <div class="detail-row"><dt>Sector</dt><dd>{{ inputs.industry|default:"Not stated" }}</dd></div>
+      <div class="detail-row"><dt>Location</dt><dd>{% if inputs.city %}{{ inputs.city }}, {% endif %}{% if inputs.state %}{{ inputs.state }}, {% endif %}{{ inputs.country|default:"Not stated" }}</dd></div>
+      <div class="detail-row"><dt>Budget</dt><dd>{{ inputs.budget|default:"Not stated" }}</dd></div>
+      <div class="detail-row"><dt>Business model</dt><dd>{{ inputs.business_type|default:"Not stated" }}</dd></div>
+      <div class="detail-row"><dt>Team</dt><dd>{{ inputs.team_size|default:"Not stated" }}</dd></div>
+      <div class="detail-row"><dt>Description</dt><dd>{{ inputs.business_description|linebreaksbr }}</dd></div>
+    </dl>
+    <p class="fine-print">Edit these in the roadmap if they are wrong, then come back. Changing the roadmap later does not change your workspace.</p>
+  </div>
+
+  <form method="post" action="{% url 'business:execution_create' roadmap.pk %}" class="card stack" novalidate>
+    {% csrf_token %}
+    {% for field in form %}{% include "partials/form_field.html" %}{% endfor %}
+    <div class="actions">
+      <button type="submit" class="btn btn-primary" data-submit><i class="fa-solid fa-play" aria-hidden="true"></i> Confirm and start</button>
+      <a class="btn btn-ghost" href="{% url 'business:roadmap_detail' roadmap.pk %}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    var form = document.querySelector("form.card");
+    if (!form) return;
+    form.addEventListener("submit", function () {
+      var button = form.querySelector("[data-submit]");
+      if (window.DIB) window.DIB.setBusy(button, true, "Starting...");
+    });
+  })();
+</script>
+{% endblock %}

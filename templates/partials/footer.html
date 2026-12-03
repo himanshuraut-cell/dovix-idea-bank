@@ -1,0 +1,44 @@
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <div class="footer-about">
+      <a class="brand" href="{% url 'core:home' %}">
+        {% include "partials/brand_logo.html" %}
+        <span class="brand-name">{{ website.site_name }}</span>
+      </a>
+      {% if website.footer_text %}<p class="muted">{{ website.footer_text|linebreaksbr }}</p>{% endif %}
+      {% if website.ai_disclaimer_short %}<p class="fine-print">{{ website.ai_disclaimer_short }}</p>{% endif %}
+    </div>
+
+    <div>
+      <h2 class="footer-heading">Explore</h2>
+      <ul class="footer-list">
+        {% for item in footer_nav %}
+          <li><a href="{{ item.url }}"{% if item.open_in_new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ item.label }}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div>
+      <h2 class="footer-heading">Contact</h2>
+      <ul class="footer-list">
+        {% if website.contact_email %}<li><a href="mailto:{{ website.contact_email }}">{{ website.contact_email }}</a></li>{% endif %}
+        {% if website.contact_phone %}<li>{{ website.contact_phone }}</li>{% endif %}
+        {% if website.contact_address %}<li>{{ website.contact_address|linebreaksbr }}</li>{% endif %}
+      </ul>
+      <div class="social-links">
+        {% if website.social_facebook %}<a href="{{ website.social_facebook }}" rel="noopener noreferrer" target="_blank" aria-label="Facebook"><i class="fa-brands fa-facebook-f" aria-hidden="true"></i></a>{% endif %}
+        {% if website.social_x %}<a href="{{ website.social_x }}" rel="noopener noreferrer" target="_blank" aria-label="X"><i class="fa-brands fa-x-twitter" aria-hidden="true"></i></a>{% endif %}
+        {% if website.social_linkedin %}<a href="{{ website.social_linkedin }}" rel="noopener noreferrer" target="_blank" aria-label="LinkedIn"><i class="fa-brands fa-linkedin-in" aria-hidden="true"></i></a>{% endif %}
+        {% if website.social_instagram %}<a href="{{ website.social_instagram }}" rel="noopener noreferrer" target="_blank" aria-label="Instagram"><i class="fa-brands fa-instagram" aria-hidden="true"></i></a>{% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span>&copy; {% now "Y" %} {{ website.site_name }}. All rights reserved.</span>
+    <span class="footer-legal">
+      <a href="{% url 'core:privacy' %}">Privacy Policy</a>
+      <a href="{% url 'core:terms' %}">Terms</a>
+      <a href="{% url 'core:ai_disclaimer' %}">AI Disclaimer</a>
+    </span>
+  </div>
+</footer>

@@ -1,0 +1,93 @@
+{% extends "app_base.html" %}
+{% load ui_format %}
+
+{% block body_class %}app-body{% endblock %}
+
+{% block app_content %}
+<section class="container">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="{% url 'business:ai_departments' execution.pk %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> AI departments</a>
+  </nav>
+
+  <header class="page-head">
+    <h1>Department reports</h1>
+    <p>{{ execution.name }}. These are drafts. Nothing in them has been done in the real world, and no task is completed until you mark it.</p>
+  </header>
+
+  {% for work in works %}
+    <article class="card ui-section" id="work-{{ work.pk }}">
+      <div class="card-head">
+        <div>
+          <h2 class="h4"><a href="{% url 'business:task_detail' execution.pk work.task.pk %}">{{ work.task.title }}</a></h2>
+          <p class="ui-secondary">{{ work.department.name }} &middot; {{ work.created_at|date:"d M Y, H:i" }}</p>
+        </div>
+        <span class="ui-badge ui-badge--{{ work.report.confidence|status_class }}"><i class="fa-solid fa-gauge-simple" aria-hidden="true"></i> Confidence: {{ work.report.confidence|readable }}</span>
+      </div>
+
+      {% if work.note %}<p class="ui-secondary">Your note: {{ work.note }}</p>{% endif %}
+
+      <div class="ui-summary">
+        <h3 class="h4"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Summary</h3>
+        {{ work.report.summary|ai_text }}
+      </div>
+
+      {% if work.report.criteria_check %}
+        <h3 class="h4 ui-section">Completion criteria</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Criterion</th><th>Status</th><th>Evidence</th></tr></thead>
+            <tbody>
+              {% for item in work.report.criteria_check %}
+                <tr>
+                  <td>{{ item.criterion }}</td>
+                  <td><span class="ui-badge ui-badge--{{ item.status|status_class }}">{{ item.status|readable }}</span></td>
+                  <td class="ui-secondary">{{ item.evidence|default:"-" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+
+      {% if work.report.deliverables %}
+        <h3 class="h4 ui-section">Drafts</h3>
+        {% for deliverable in work.report.deliverables %}
+          <details class="ui-details">
+            <summary>{{ deliverable.title }}</summary>
+            <div class="ui-details-body">{{ deliverable.content|ai_text }}</div>
+          </details>
+        {% endfor %}
+      {% endif %}
+
+      <div class="ui-section">
+        {% if work.report.open_questions %}
+          <h3 class="h4">Still needed from you</h3>
+          <ul class="ui-checklist">
+            {% for item in work.report.open_questions %}<li class="is-unknown"><i class="fa-regular fa-circle-question" aria-hidden="true"></i><span>{{ item }}</span></li>{% endfor %}
+          </ul>
+        {% endif %}
+        {% if work.report.next_actions %}
+          <h3 class="h4 ui-section">Suggested next actions</h3>
+          <ul class="ui-checklist">
+            {% for item in work.report.next_actions %}<li><i class="fa-regular fa-square" aria-hidden="true"></i><span>{{ item }}</span></li>{% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+
+      <hr class="ui-divider">
+      {% if work.task.status == "completed" %}
+        <p class="ui-secondary"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> The task is completed.</p>
+      {% else %}
+        <form method="post" action="{% url 'business:task_status' execution.pk work.task.pk %}">
+          {% csrf_token %}
+          <input type="hidden" name="status" value="completed">
+          <input type="hidden" name="next" value="{% url 'business:department_reports' execution.pk %}#work-{{ work.pk }}">
+          <button type="submit" class="btn btn-outline btn-sm" data-confirm="Only do this once you have checked the work." data-confirm-title="Mark this task as completed?" data-confirm-ok="Mark completed"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Mark task completed</button>
+        </form>
+      {% endif %}
+    </article>
+  {% empty %}
+    <div class="card"><p class="muted">No department reports yet. Ask a department to work on a task from the task page.</p></div>
+  {% endfor %}
+</section>
+{% endblock %}

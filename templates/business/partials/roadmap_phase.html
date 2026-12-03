@@ -1,0 +1,163 @@
+<section class="card report-section roadmap-phase" id="phase-{{ row.number }}">
+  <header class="phase-head">
+    <div>
+      <h2 class="h4">Phase {{ row.number }}: {{ row.title }}</h2>
+      {% if row.phase and row.phase.status == "succeeded" %}
+        <p class="muted">{{ row.content.phase_overview }}</p>
+      {% endif %}
+    </div>
+    <div class="phase-tools">
+      {% if row.phase.status == "succeeded" %}<span class="badge badge-success">Ready</span>{% endif %}
+      {% if row.phase.status == "failed" %}<span class="badge badge-warning">Needs retry</span>{% endif %}
+      {% if row.phase.status == "running" %}<span class="badge"><i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Generating</span>{% endif %}
+      {% if row.phase.status == "succeeded" or row.phase.status == "failed" or row.phase.status == "pending" %}
+        <form method="post" action="{% url 'business:roadmap_phase_generate' roadmap.pk row.number %}" class="inline-form">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-ghost btn-sm">
+            <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+            {% if row.phase.status == "failed" %}Retry this phase{% elif row.phase.status == "pending" %}Start this phase{% else %}Regenerate this phase{% endif %}
+          </button>
+        </form>
+      {% endif %}
+    </div>
+  </header>
+
+  {% if row.phase.status == "failed" %}
+    <div class="flash flash-error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> <span>{{ row.phase.error_message|default:"This phase could not be generated." }} The other phases are not affected.</span></div>
+  {% endif %}
+
+  {% if row.phase.status == "succeeded" %}
+    {% if row.content.objectives %}
+      <h3 class="h5">Objectives</h3>
+      <ul class="plain-bullets">{% for item in row.content.objectives %}<li>{{ item }}</li>{% endfor %}</ul>
+    {% endif %}
+
+    {% for section in row.sections %}
+      <details class="roadmap-section">
+        <summary>{{ section.heading }} <span class="badge">{{ section.basis|default:"" }}</span></summary>
+        <p>{{ section.content|linebreaksbr }}</p>
+      </details>
+    {% endfor %}
+
+    {% if row.number == 2 and row.content.financial_calculations %}
+      {% with calc=row.content.financial_calculations %}
+        <h3 class="h5">Financial projections</h3>
+        {% if calc.error %}
+          <p class="fine-print">{{ calc.error }}</p>
+        {% else %}
+          <p class="fine-print">{{ calc.method }}</p>
+          <table class="data-table">
+            <thead><tr><th>Scenario</th><th>Units per month</th><th>Monthly revenue</th><th>Monthly profit</th><th>Annual profit</th><th>Payback (months)</th></tr></thead>
+            <tbody>
+              {% for name, s in calc.scenarios.items %}
+                <tr>
+                  <td>{{ name|capfirst }}</td>
+                  <td>{{ s.units_per_month }}</td>
+                  <td>{{ s.monthly_revenue }}</td>
+                  <td>{{ s.monthly_profit }}</td>
+                  <td>{{ s.annual_profit }}</td>
+                  <td>{{ s.payback_months|default_if_none:"Not reached" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          <p>Break-even: <strong>{{ calc.break_even_units_per_month }}</strong> units per month (about {{ calc.break_even_revenue_per_month }} in revenue).</p>
+        {% endif %}
+      {% endwith %}
+    {% endif %}
+
+    {% if row.number == 3 and row.content.requirements %}
+      <h3 class="h5">Requirements</h3>
+      <table class="data-table">
+        <thead><tr><th>Requirement</th><th>Classification</th><th>Why it applies</th><th>Verify</th></tr></thead>
+        <tbody>
+          {% for req in row.content.requirements %}
+            <tr>
+              <td>{{ req.name }}</td>
+              <td><span class="badge">{{ req.classification|cut:"_"|capfirst }}</span></td>
+              <td>{{ req.why_it_applies }}</td>
+              <td>{{ req.verification_note }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+
+    {% if row.number == 4 and row.content.build_or_operations_setup %}
+      <h3 class="h5">Setup track: {{ row.content.build_or_operations_setup.track|cut:"_"|capfirst }}</h3>
+      <ul class="plain-bullets">{% for item in row.content.build_or_operations_setup.requirements %}<li>{{ item }}</li>{% endfor %}</ul>
+    {% endif %}
+
+    {% if row.number == 5 and row.content.key_performance_indicators %}
+      <h3 class="h5">Key performance indicators</h3>
+      <table class="data-table">
+        <thead><tr><th>Metric</th><th>Target note</th></tr></thead>
+        <tbody>
+          {% for kpi in row.content.key_performance_indicators %}<tr><td>{{ kpi.metric }}</td><td>{{ kpi.target_note }}</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+
+    {% if row.content.actionable_recommendations %}
+      <h3 class="h5">Actionable recommendations</h3>
+      <ul class="plain-bullets">{% for item in row.content.actionable_recommendations %}<li>{{ item }}</li>{% endfor %}</ul>
+    {% endif %}
+
+    {% if row.content.estimated_costs %}
+      <h3 class="h5">Estimated costs</h3>
+      <table class="data-table">
+        <thead><tr><th>Item</th><th>Estimate</th><th>Basis</th></tr></thead>
+        <tbody>
+          {% for cost in row.content.estimated_costs %}<tr><td>{{ cost.item }}</td><td>{{ cost.estimate }}</td><td>{{ cost.basis|capfirst }}</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+
+    <dl class="summary-grid">
+      <div><dt>Estimated timeline</dt><dd>{{ row.content.estimated_timeline }}</dd></div>
+      <div><dt>Priority</dt><dd>{{ row.content.priority|capfirst }}</dd></div>
+    </dl>
+
+    {% if row.content.required_resources or row.content.required_tools %}
+      <div class="two-col">
+        <div>
+          <h3 class="h5">Required resources</h3>
+          <ul class="plain-bullets">{% for item in row.content.required_resources %}<li>{{ item }}</li>{% endfor %}</ul>
+        </div>
+        <div>
+          <h3 class="h5">Required tools</h3>
+          <ul class="plain-bullets">{% for item in row.content.required_tools %}<li>{{ item }}</li>{% endfor %}</ul>
+        </div>
+      </div>
+    {% endif %}
+
+    {% if row.content.prerequisites %}
+      <h3 class="h5">Prerequisites</h3>
+      <ul class="plain-bullets">{% for item in row.content.prerequisites %}<li>{{ item }}</li>{% endfor %}</ul>
+    {% endif %}
+
+    {% if row.content.expected_outcomes %}
+      <h3 class="h5">Expected outcomes</h3>
+      <ul class="plain-bullets">{% for item in row.content.expected_outcomes %}<li>{{ item }}</li>{% endfor %}</ul>
+    {% endif %}
+
+    {% if row.checklist %}
+      <h3 class="h5">Action checklist <span class="fine-print">(planning only, not tracked)</span></h3>
+      <ul class="checklist">
+        {% for item in row.checklist %}<li><i class="fa-regular fa-square" aria-hidden="true"></i> {{ item }}</li>{% endfor %}
+      </ul>
+    {% endif %}
+
+    {% if row.content.risks %}
+      <h3 class="h5">Risks</h3>
+      <ul class="plain-bullets">{% for item in row.content.risks %}<li>{{ item }}</li>{% endfor %}</ul>
+    {% endif %}
+
+    {% if row.content.sources %}
+      <h3 class="h5">Sources</h3>
+      <ul class="plain-bullets">
+        {% for source in row.content.sources %}<li>{% if source.url %}{{ source.title }}: <a href="{{ source.url }}" rel="nofollow noopener noreferrer" target="_blank">{{ source.url }}</a>{% else %}{{ source.title }}{% endif %}</li>{% endfor %}
+      </ul>
+    {% endif %}
+  {% endif %}
+</section>

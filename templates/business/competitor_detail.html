@@ -1,0 +1,63 @@
+{% extends "app_base.html" %}
+
+{% block body_class %}app-body{% endblock %}
+
+{% block app_content %}
+<section class="container">
+
+  <header class="page-head">
+    <h1>{{ competitor.name }}</h1>
+    <p class="muted"><a href="{{ competitor.website }}" rel="nofollow noopener" target="_blank">{{ competitor.website }}</a>
+      &middot; {{ competitor.get_verification_display }}
+      {% if competitor.location %}&middot; {{ competitor.location }}{% endif %}
+      {% if competitor.source == "ai" %}&middot; suggested by AI{% endif %}</p>
+    {% if competitor.notes %}<p class="fine-print">{{ competitor.notes }}</p>{% endif %}
+  </header>
+
+  <section class="card action-card">
+    <h2 class="h4">Latest read</h2>
+    {% if latest %}
+      <dl class="detail-list">
+        <div class="detail-row"><dt>Page title</dt><dd>{{ latest.title|default:"None" }}</dd></div>
+        <div class="detail-row"><dt>Description</dt><dd>{{ latest.meta_description|default:"None" }}</dd></div>
+        <div class="detail-row"><dt>Prices found</dt><dd>{{ latest.prices|join:", "|default:"None found" }}</dd></div>
+        <div class="detail-row"><dt>Offers</dt><dd>{% if latest.offers %}<ul class="plain-list">{% for offer in latest.offers %}<li>{{ offer }}</li>{% endfor %}</ul>{% else %}None found{% endif %}</dd></div>
+        <div class="detail-row"><dt>Headings</dt><dd>{{ latest.headings|join:"; "|default:"None" }}</dd></div>
+        <div class="detail-row"><dt>Read on</dt><dd>{{ latest.created_at|date:"d M Y H:i" }}</dd></div>
+      </dl>
+    {% else %}
+      <p class="muted">This website has not been read yet.</p>
+    {% endif %}
+    <form method="post" action="{% url 'business:competitor_check' execution.pk competitor.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-outline"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Check now</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2 class="h4">Changes</h2>
+    {% for change in changes %}
+      <div class="dash-row"><span>{{ change.detail }} <span class="fine-print">{{ change.created_at|date:"d M Y H:i" }}{% if change.significant %} &middot; significant{% endif %}</span></span></div>
+    {% empty %}
+      <p class="muted">No changes yet.</p>
+    {% endfor %}
+  </section>
+
+  <section class="card">
+    <h2 class="h4">Read history</h2>
+    {% for snapshot in snapshots %}
+      <div class="dash-row"><span>{{ snapshot.created_at|date:"d M Y H:i" }} &middot; {{ snapshot.get_status_display }}{% if snapshot.message %} &middot; {{ snapshot.message }}{% endif %}</span></div>
+    {% empty %}
+      <p class="muted">Nothing read yet.</p>
+    {% endfor %}
+  </section>
+
+  <section class="card">
+    <h2 class="h4">Remove competitor</h2>
+    <form method="post" action="{% url 'business:competitor_delete' execution.pk competitor.pk %}" data-confirm="Remove this competitor and its history?" data-confirm-title="Remove competitor?" data-confirm-ok="Remove" data-confirm-danger>
+      {% csrf_token %}
+      <button type="submit" class="btn btn-ghost btn-sm danger">Remove</button>
+    </form>
+  </section>
+</section>
+{% endblock %}

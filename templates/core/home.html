@@ -1,0 +1,280 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block body_class %}public-body lp-body{% endblock %}
+
+{% block extra_head %}
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/landing.css' %}">
+{% endblock %}
+
+{% block site_header %}
+<header class="lp lp-header">
+  <div class="lp-col lp-header-inner">
+    <a class="lp-brand" href="{% url 'core:home' %}" aria-label="{{ website.site_name }} home">
+      {% include "partials/brand_logo.html" %}
+      <span>{{ website.site_name }}</span>
+    </a>
+    <nav class="lp-nav" aria-label="Primary">
+      <a href="#start">Product <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></a>
+      <a href="#faq">Resources <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></a>
+      <a href="#how">How it works</a>
+    </nav>
+    <div class="lp-header-actions">
+      {% if user.is_authenticated %}
+        <a class="lp-btn lp-btn-dark lp-btn-sm" href="{% url 'accounts:dashboard' %}">Dashboard</a>
+      {% else %}
+        <a class="lp-signin" href="{% url 'accounts:login' %}">Sign in</a>
+        <a class="lp-btn lp-btn-dark lp-btn-sm" href="{% url 'accounts:register' %}">Get started free</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+{% endblock %}
+
+{% block content %}
+{% with hero=sections.hero opt1=sections.option_discover opt2=sections.option_validate opt3=sections.option_roadmap %}
+<div class="lp">
+
+  <!-- Hero. Replace --lp-hero-image in landing.css with your own photo. -->
+  <div class="lp-hero-wrap">
+    <section class="lp-hero">
+      <div class="lp-hero-inner">
+      <div class="lp-hero-copy">
+        <p class="lp-hero-note">{{ site.tagline|default:"Business ideas, validated and planned with AI." }}</p>
+        <h1>{% if hero.title %}{{ hero.title }}{% else %}Know what to build before you build it.{% endif %}</h1>
+        <p class="lp-hero-lede">{% if hero.subtitle %}{{ hero.subtitle }}{% else %}Dovix Idea Bank finds business ideas that fit you, tests them with AI, and turns the one you pick into a roadmap and daily plan.{% endif %}</p>
+        <div class="lp-hero-actions">
+          <a class="lp-btn lp-btn-dark" href="{% if user.is_authenticated %}{% url 'accounts:dashboard' %}{% else %}{% url 'accounts:register' %}{% endif %}">Start free</a>
+          <a class="lp-btn lp-btn-light" href="#how">See how it works</a>
+        </div>
+      </div>
+      <div class="lp-hero-visual" aria-hidden="true">
+        <div class="lp-hero-card">
+          <span class="lp-hero-card-icon"><i class="fa-solid fa-lightbulb"></i></span>
+          <div><strong>Discover</strong><span>Ideas that fit your skills, location and budget</span></div>
+        </div>
+        <div class="lp-hero-card">
+          <span class="lp-hero-card-icon"><i class="fa-solid fa-clipboard-check"></i></span>
+          <div><strong>Validate</strong><span>A preliminary report with risks and what to check next</span></div>
+        </div>
+        <div class="lp-hero-card">
+          <span class="lp-hero-card-icon"><i class="fa-solid fa-route"></i></span>
+          <div><strong>Plan</strong><span>A five-phase roadmap that becomes tasks and a daily plan</span></div>
+        </div>
+      </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="lp-section lp-capabilities" id="how">
+    <div class="lp-col">
+      <div class="lp-split-head">
+        <h2>Discover.<br>Validate.<br>Execute.</h2>
+        <p>Three steps in one workspace. Start anywhere: what you learn in one step carries into the next.</p>
+      </div>
+      <div class="lp-cards">
+        <article class="lp-card-dark">
+          <div class="lp-card-index"><span class="k-1">01</span><span>Discover</span></div>
+          <h3>Find ideas<br>that fit you.</h3>
+          <p>Share your skills, location and budget. Get business ideas matched to them, with the reasoning behind each one.</p>
+          <div class="lp-chips"><span class="lp-chip">Idea discovery</span><span class="lp-chip">Sector fit</span><span class="lp-chip">Budget match</span><span class="lp-chip">Skills match</span></div>
+          <a class="lp-card-cta" href="{{ opt1.button_url|default:'/discover-business-ideas/' }}">{{ opt1.button_label|default:"Explore Discover" }}</a>
+        </article>
+        <article class="lp-card-dark">
+          <div class="lp-card-index"><span class="k-2">02</span><span>Validate</span></div>
+          <h3>Test an idea<br>before you spend.</h3>
+          <p>A preliminary report on demand, competition, risks and costs, with what to verify next.</p>
+          <div class="lp-chips"><span class="lp-chip">Market demand</span><span class="lp-chip">Competition</span><span class="lp-chip">Risks</span><span class="lp-chip">Cost estimate</span><span class="lp-chip">Next steps</span></div>
+          <a class="lp-card-cta" href="{{ opt2.button_url|default:'/validate-business-idea/' }}">{{ opt2.button_label|default:"Explore Validate" }}</a>
+        </article>
+        <article class="lp-card-dark">
+          <div class="lp-card-index"><span class="k-3">03</span><span>Execute</span></div>
+          <h3>Run the business<br>with a plan.</h3>
+          <p>A five-phase roadmap becomes tasks, a budget, a daily plan and AI departments that help you act.</p>
+          <div class="lp-chips"><span class="lp-chip">Roadmap</span><span class="lp-chip">Tasks</span><span class="lp-chip">Daily plan</span><span class="lp-chip">Finances</span><span class="lp-chip">Competitors</span><span class="lp-chip">AI departments</span></div>
+          <a class="lp-card-cta" href="{{ opt3.button_url|default:'/generate-business-roadmap/' }}">{{ opt3.button_label|default:"Explore Execute" }}</a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="lp-section lp-start" id="start">
+    <div class="lp-col">
+      <h2>Pick your starting point.<br>{{ website.site_name }} connects the rest.</h2>
+      <div class="lp-tabs" role="tablist" aria-label="Starting points">
+        <button class="lp-tab" type="button" role="tab" id="tab-idea" aria-controls="panel-idea" aria-selected="true">I need an idea</button>
+        <button class="lp-tab" type="button" role="tab" id="tab-check" aria-controls="panel-check" aria-selected="false" tabindex="-1">I have an idea</button>
+        <button class="lp-tab" type="button" role="tab" id="tab-run" aria-controls="panel-run" aria-selected="false" tabindex="-1">I'm ready to run it</button>
+      </div>
+      <div class="lp-panel" id="panel-idea" role="tabpanel" aria-labelledby="tab-idea">
+        <div class="lp-steps">
+          <div class="lp-step"><div class="lp-step-num">01</div><h3>Share your profile.</h3><p>Skills, interests, location and budget. That is all the AI needs to start.</p></div>
+          <div class="lp-step"><div class="lp-step-num">02</div><h3>Get matched ideas.</h3><p>Each idea comes with why it fits you, what it costs and who it serves.</p></div>
+          <div class="lp-step"><div class="lp-step-num">03</div><h3>Save the ones you like.</h3><p>Keep a shortlist and compare them side by side.</p></div>
+          <div class="lp-step"><div class="lp-step-num">04</div><h3>Validate the best one.</h3><p>Send it straight to validation with your details already filled in.</p></div>
+        </div>
+      </div>
+      <div class="lp-panel" id="panel-check" role="tabpanel" aria-labelledby="tab-check" hidden>
+        <div class="lp-steps">
+          <div class="lp-step"><div class="lp-step-num">01</div><h3>Describe your idea.</h3><p>What you want to sell, to whom, and where.</p></div>
+          <div class="lp-step"><div class="lp-step-num">02</div><h3>Get a preliminary report.</h3><p>Demand, competition, risks and costs, each with its assumptions stated.</p></div>
+          <div class="lp-step"><div class="lp-step-num">03</div><h3>Refine and check again.</h3><p>Change the details and compare the new report with the old one.</p></div>
+          <div class="lp-step"><div class="lp-step-num">04</div><h3>Generate a roadmap.</h3><p>Turn the validated idea into a five-phase plan.</p></div>
+        </div>
+      </div>
+      <div class="lp-panel" id="panel-run" role="tabpanel" aria-labelledby="tab-run" hidden>
+        <div class="lp-steps">
+          <div class="lp-step"><div class="lp-step-num">01</div><h3>Start a workspace.</h3><p>Your roadmap becomes a business with departments and progress.</p></div>
+          <div class="lp-step"><div class="lp-step-num">02</div><h3>Approve the tasks.</h3><p>The AI drafts tasks for each phase. You decide which ones to keep.</p></div>
+          <div class="lp-step"><div class="lp-step-num">03</div><h3>Follow today's plan.</h3><p>A short list of what to do today, in order, within your working hours.</p></div>
+          <div class="lp-step"><div class="lp-step-num">04</div><h3>Track what matters.</h3><p>Money, risks, competitors and reports from six AI departments.</p></div>
+        </div>
+      </div>
+      <div class="lp-actions">
+        <a class="lp-btn lp-btn-dark" href="{% if user.is_authenticated %}{% url 'accounts:dashboard' %}{% else %}{% url 'accounts:register' %}{% endif %}">Get started for free</a>
+        <a class="lp-link" href="#how">See how it works <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="lp-section lp-features">
+    <div class="lp-col">
+      <div class="lp-feature-grid">
+        <article class="lp-feature lp-feature-wide">
+          <div>
+            <h3>Ideas for every sector.<br>Budgets of every size.</h3>
+            <p>Browse example ideas across sectors and budgets, then adapt one to your own situation.</p>
+            <a class="lp-link" href="/discover-business-ideas/">Browse ideas <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+          </div>
+          <div class="lp-shots" aria-hidden="true">
+            <div class="lp-shot">Image</div><div class="lp-shot">Image</div><div class="lp-shot">Image</div><div class="lp-shot">Image</div>
+          </div>
+        </article>
+        <article class="lp-feature">
+          <h3>Everything in one workspace.</h3>
+          <p>Tasks, finances, audits, competitors and AI departments share the same business context.</p>
+          <a class="lp-link" href="{% url 'accounts:dashboard' %}">Open your workspace <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+          <div class="lp-icon-grid ui-section" aria-hidden="true">
+            <span><i class="fa-solid fa-list-check"></i></span><span><i class="fa-solid fa-coins"></i></span><span><i class="fa-solid fa-chart-line"></i></span><span><i class="fa-solid fa-trophy"></i></span><span><i class="fa-solid fa-users-gear"></i></span>
+            <span><i class="fa-solid fa-calendar-day"></i></span><span><i class="fa-solid fa-magnifying-glass-chart"></i></span><span><i class="fa-solid fa-route"></i></span><span><i class="fa-solid fa-bell"></i></span><span><i class="fa-solid fa-file-lines"></i></span>
+          </div>
+        </article>
+        <article class="lp-feature">
+          <h3>Private by default.</h3>
+          <p>Each business is visible only to you. AI provider keys are stored encrypted, and every AI result is labelled as preliminary.</p>
+          <a class="lp-link" href="{% url 'core:ai_disclaimer' %}">Read the AI disclaimer <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Customer quotes: placeholders. Replace with real quotes from your users. -->
+  <section class="lp-section lp-quotes">
+    <div class="lp-col">
+      <div class="lp-split-head">
+        <h2>Built for founders.<br>Here is what they say.</h2>
+        <p>Solo founders, small teams and first-time owners. Replace these cards with real quotes from your users.</p>
+      </div>
+      <div class="lp-quote-row">
+        {% for i in "123456" %}
+          <article class="lp-quote">
+            <p>"Customer quote goes here. Replace this card with a real quote from one of your users."</p>
+            <div class="lp-quote-who">
+              <span class="lp-avatar" aria-hidden="true"><i class="fa-regular fa-user"></i></span>
+              <div><strong>Customer name</strong><span>Role or handle</span></div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+      <div class="lp-actions lp-center">
+        <a class="lp-btn lp-btn-dark" href="{% if user.is_authenticated %}{% url 'accounts:dashboard' %}{% else %}{% url 'accounts:register' %}{% endif %}">Start free</a>
+        <a class="lp-link" href="#how">See how it works <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="lp-section lp-faq" id="faq">
+    <div class="lp-col">
+      <p class="lp-faq-label">Questions worth answering</p>
+      {% for faq in faqs %}
+        <details class="lp-faq-item"{% if forloop.first %} open{% endif %}>
+          <summary>{{ faq.question }} <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+          <div class="lp-faq-answer">{{ faq.answer|linebreaksbr }}</div>
+        </details>
+      {% empty %}
+        <details class="lp-faq-item" open>
+          <summary>What is {{ website.site_name }}? <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+          <div class="lp-faq-answer">A workspace that helps you find a business idea, test it with AI and run it with a roadmap, tasks and a daily plan.</div>
+        </details>
+        <details class="lp-faq-item">
+          <summary>Are the AI results final? <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+          <div class="lp-faq-answer">No. Every AI result is a preliminary assessment. Live market data is not checked, so verify before you invest.</div>
+        </details>
+        <details class="lp-faq-item">
+          <summary>Who can see my businesses? <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+          <div class="lp-faq-answer">Only you. Each business, its tasks and its records are private to your account.</div>
+        </details>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- Closing call to action. Replace --lp-cta-image in landing.css with your own photo. -->
+  <div class="lp-cta-wrap">
+    <section class="lp-cta">
+      <h2>Your next business starts with one good question.</h2>
+      <p>Tell us what you are thinking about. {{ website.site_name }} turns it into ideas, a report and a plan.</p>
+      <a class="lp-btn lp-btn-dark" href="{% if user.is_authenticated %}{% url 'accounts:dashboard' %}{% else %}{% url 'accounts:register' %}{% endif %}">Start free</a>
+    </section>
+  </div>
+</div>
+{% endwith %}
+
+<script>
+  (function () {
+    var tabs = document.querySelectorAll(".lp-tab");
+    tabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        tabs.forEach(function (other) {
+          var on = other === tab;
+          other.setAttribute("aria-selected", on ? "true" : "false");
+          other.tabIndex = on ? 0 : -1;
+          document.getElementById(other.getAttribute("aria-controls")).hidden = !on;
+        });
+      });
+    });
+  })();
+</script>
+{% endblock %}
+
+{% block site_footer %}
+<footer class="lp lp-footer">
+  <div class="lp-col">
+    <div class="lp-footer-cols">
+      <div><h4>Product</h4><ul>
+        <li><a href="/discover-business-ideas/">Discover ideas</a></li>
+        <li><a href="/validate-business-idea/">Validate an idea</a></li>
+        <li><a href="/generate-business-roadmap/">Generate a roadmap</a></li>
+        <li><a href="{% url 'accounts:dashboard' %}">Dashboard</a></li>
+      </ul></div>
+      <div><h4>Resources</h4><ul>
+        <li><a href="{% url 'core:about' %}">About</a></li>
+        <li><a href="{% url 'core:contact' %}">Contact</a></li>
+        <li><a href="{% url 'core:ai_disclaimer' %}">AI disclaimer</a></li>
+        <li><a href="#faq">FAQ</a></li>
+      </ul></div>
+      <div><h4>Socials</h4><ul>
+        <li><a href="#">X/Twitter</a></li>
+        <li><a href="#">LinkedIn</a></li>
+        <li><a href="#">YouTube</a></li>
+        <li><a href="#">Instagram</a></li>
+      </ul></div>
+      <div><h4>Legal</h4><ul>
+        <li><a href="{% url 'core:terms' %}">Terms &amp; Conditions</a></li>
+        <li><a href="{% url 'core:privacy' %}">Privacy Policy</a></li>
+      </ul></div>
+    </div>
+  </div>
+  <p class="lp-copy">&copy; {% now "Y" %} {{ website.site_name }}</p>
+</footer>
+{% endblock %}

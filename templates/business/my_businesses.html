@@ -1,0 +1,56 @@
+{% extends "app_base.html" %}
+
+{% block app_content %}
+<section class="container">
+  <header class="page-head">
+    <h1>My businesses</h1>
+    <p class="muted">Each business has its own workspace, tasks and departments.</p>
+  </header>
+
+  {% if rows %}
+    <div class="idea-grid">
+      {% for row in rows %}
+        <article class="card idea-card">
+          <h2 class="h4">{{ row.execution.name }}</h2>
+          <p class="fine-print">
+            {{ row.execution.get_status_display }}
+            &middot; readiness {% if row.readiness is None %}not started{% else %}{{ row.readiness }}%{% endif %}
+          </p>
+          <div class="idea-actions">
+            <a class="btn btn-primary btn-sm" href="{% url 'business:execution_workspace' row.execution.pk %}">Workspace</a>
+            <a class="btn btn-outline btn-sm" href="{% url 'business:tasks' row.execution.pk %}">Tasks</a>
+            <a class="btn btn-outline btn-sm" href="{% url 'business:task_drafts' row.execution.pk %}">AI tasks</a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% if not_started %}
+    <h2 class="h4 section-gap">Roadmaps not yet started</h2>
+    <div class="idea-grid">
+      {% for roadmap in not_started %}
+        <article class="card idea-card">
+          <h3 class="h4">{{ roadmap.title }}</h3>
+          <p class="fine-print">{{ roadmap.get_status_display }}</p>
+          <div class="idea-actions">
+            <a class="btn btn-outline btn-sm" href="{% url 'business:roadmap_detail' roadmap.pk %}">View roadmap</a>
+            {% if roadmap.status == "completed" or roadmap.status == "partial" %}
+              <a class="btn btn-primary btn-sm" href="{% url 'business:execution_start' roadmap.pk %}">Start execution</a>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% if not rows and not not_started %}
+    <div class="card empty-state">
+      <span class="empty-icon"><i class="fa-solid fa-briefcase" aria-hidden="true"></i></span>
+      <h2 class="h4">No businesses yet</h2>
+      <p class="muted">Generate a roadmap, then start execution to create a business workspace.</p>
+      <a class="btn btn-primary" href="{% url 'business:roadmap_form' %}">Generate a roadmap</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

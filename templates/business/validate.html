@@ -1,0 +1,63 @@
+{% extends app_layout %}
+
+{% block content %}
+<section class="container narrow">
+  <header class="page-head">
+    <h1>Validate your business idea</h1>
+    <p class="muted">Describe your idea and get a structured report: market, competitors, feasibility, risks and a clear next step. Generation can take up to a minute.</p>
+  </header>
+
+  {% if notice %}
+    <div class="flash flash-info" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> <span>{{ notice }}</span></div>
+    {% if has_handoff %}
+      <p class="fine-print"><a href="{% url 'business:validate' %}?blank=1">Start with a blank form instead</a></p>
+    {% endif %}
+  {% endif %}
+
+  <div class="card">
+    <form method="post" novalidate class="stack" data-ai-form>
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="flash flash-error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> <span>{{ form.non_field_errors|join:" " }}</span></div>
+      {% endif %}
+
+      {% for field in form %}{% if field.name not in advanced_fields %}{% include "partials/form_field.html" %}{% endif %}{% endfor %}
+
+      <details class="advanced-options" {% if form.errors and form.errors|length %}open{% endif %}>
+        <summary>Advanced options (optional)</summary>
+        <div class="stack advanced-body">
+          {% for field in form %}{% if field.name in advanced_fields %}{% include "partials/form_field.html" %}{% endif %}{% endfor %}
+        </div>
+      </details>
+
+      <p class="progress-note" data-progress hidden>
+        <i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
+        Analysing market, competitors, risks and feasibility. Please keep this page open.
+      </p>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary" data-submit>
+          <i class="fa-solid fa-clipboard-check" aria-hidden="true"></i> Generate validation report
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <p class="fine-print">The report is a preliminary AI assessment. It does not check live market data. Verify figures before you invest.</p>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    var form = document.querySelector("[data-ai-form]");
+    if (!form) return;
+    form.addEventListener("submit", function () {
+      var button = form.querySelector("[data-submit]");
+      var note = form.querySelector("[data-progress]");
+      if (window.DIB) window.DIB.setBusy(button, true, "Generating report...");
+      if (note) note.hidden = false;
+    });
+  })();
+</script>
+{% endblock %}

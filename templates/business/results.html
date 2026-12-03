@@ -1,0 +1,57 @@
+{% extends app_layout %}
+
+{% block content %}
+<section class="container">
+  <header class="page-head">
+    <h1>Business ideas for you</h1>
+    <p class="muted">
+      {{ inputs.industry }} &middot; {{ inputs.country }} &middot; {{ inputs.budget }} &middot; {{ inputs.business_type }}
+    </p>
+  </header>
+
+  {% if is_guest %}
+    <div class="flash flash-info" role="status">
+      <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+      <span>These results are kept in this browser until {{ job.expires_at|date:"d M Y, H:i" }}. <a href="{% url 'accounts:register' %}">Create a free account</a> to save them permanently.</span>
+    </div>
+  {% endif %}
+
+  {% if not cards %}
+    <div class="card empty-state">
+      <span class="empty-icon"><i class="fa-solid fa-lightbulb" aria-hidden="true"></i></span>
+      <p>No ideas were returned. Try again with different skills or interests.</p>
+      <a class="btn btn-primary" href="{% url 'business:discover' %}">Try again</a>
+    </div>
+  {% else %}
+    <div class="idea-grid">
+      {% for index, idea in cards %}
+        <article class="card idea-card">
+          <div class="idea-card-head">
+            <span class="option-icon"><i class="fa-solid fa-lightbulb" aria-hidden="true"></i></span>
+            <h2 class="h4">{{ idea.business_name }}</h2>
+          </div>
+          <p class="idea-concept">{{ idea.business_concept|truncatewords:36 }}</p>
+          <dl class="idea-meta">
+            <div><dt>Initial investment</dt><dd>{{ idea.estimated_initial_investment|truncatechars:70 }}</dd></div>
+            <div><dt>Competition</dt><dd>{{ idea.competition_level|capfirst }}</dd></div>
+            <div><dt>Difficulty</dt><dd>{{ idea.implementation_difficulty|capfirst }}</dd></div>
+            <div><dt>Launch</dt><dd>{{ idea.estimated_launch_timeline|truncatechars:60 }}</dd></div>
+          </dl>
+          <div class="idea-actions">
+            <a class="btn btn-outline btn-sm" href="{% url 'business:idea_detail' job.pk index %}">View details</a>
+            <a class="btn btn-ghost btn-sm" href="{% url 'business:handoff' job.pk index 'validate' %}">Validate this idea</a>
+            <a class="btn btn-ghost btn-sm" href="{% url 'business:handoff' job.pk index 'roadmap' %}">Generate roadmap</a>
+            <form method="post" action="{% url 'business:save_idea' job.pk index %}" class="inline-form">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-ghost btn-sm"><i class="fa-regular fa-bookmark" aria-hidden="true"></i> Save idea</button>
+            </form>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <p class="actions"><a class="btn btn-ghost" href="{% url 'business:discover' %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> New search</a></p>
+  <p class="fine-print">Figures are AI estimates. Open each idea to see its assumptions before you rely on it.</p>
+</section>
+{% endblock %}

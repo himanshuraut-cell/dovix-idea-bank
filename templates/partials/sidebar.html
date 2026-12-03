@@ -1,0 +1,63 @@
+<aside class="app-sidebar" id="app-sidebar" aria-label="Workspace navigation">
+  <button type="button" class="sidebar-close" data-sidebar-close aria-label="Close menu">
+    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+  </button>
+  {% with name=request.resolver_match.url_name %}
+  <nav>
+    <ul class="sidebar-list">
+      <li>
+        <a class="sidebar-link{% if name == 'dashboard' %} is-active{% endif %}" href="{% url 'accounts:dashboard' %}" {% if name == 'dashboard' %}aria-current="page"{% endif %}>
+          <i class="fa-solid fa-house" aria-hidden="true"></i><span>Dashboard</span>
+        </a>
+      </li>
+      <li>
+        <a class="sidebar-link{% if name == 'my_businesses' or name == 'execution_workspace' %} is-active{% endif %}" href="{% url 'business:my_businesses' %}" {% if name == 'my_businesses' %}aria-current="page"{% endif %}>
+          <i class="fa-solid fa-briefcase" aria-hidden="true"></i><span>My Businesses</span>
+        </a>
+      </li>
+      <li>
+        <a class="sidebar-link{% if name == 'discover' %} is-active{% endif %}" href="{% url 'business:discover' %}">
+          <i class="fa-solid fa-lightbulb" aria-hidden="true"></i><span>Idea Discovery</span>
+        </a>
+      </li>
+      <li>
+        <a class="sidebar-link{% if name == 'saved_roadmaps' or name == 'roadmap_detail' %} is-active{% endif %}" href="{% url 'business:saved_roadmaps' %}">
+          <i class="fa-solid fa-route" aria-hidden="true"></i><span>Roadmap</span>
+        </a>
+      </li>
+      {% if business_switcher %}
+      <li class="sidebar-business">
+        <label class="sidebar-label" for="sidebar-business">Business</label>
+        <select id="sidebar-business" class="form-input" onchange="if (this.value) { window.location.href = this.value; }">
+          {% for item in business_switcher %}
+            <option value="{% url 'business:execution_workspace' item.pk %}"{% if item.pk == sidebar_execution.pk %} selected{% endif %}>{{ item.name }}</option>
+          {% endfor %}
+        </select>
+      </li>
+      {% for tool in business_tools %}
+      <li>
+        <a class="sidebar-link{% if tool.active %} is-active{% endif %}" href="{{ tool.url }}"{% if tool.active %} aria-current="page"{% endif %}>
+          <i class="{{ tool.icon }}" aria-hidden="true"></i><span>{{ tool.label }}</span>
+        </a>
+      </li>
+      {% endfor %}
+      {% endif %}
+      <li>
+        <a class="sidebar-link{% if name == 'notifications' %} is-active{% endif %}" href="{% url 'core:notifications' %}">
+          <i class="fa-solid fa-bell" aria-hidden="true"></i><span>Notifications</span>
+          {% if unread_notifications %}<em class="soon count">{{ unread_notifications }}</em>{% endif %}
+        </a>
+      </li>
+      <li>
+        <a class="sidebar-link{% if name == 'profile' %} is-active{% endif %}" href="{% url 'accounts:profile' %}">
+          <i class="fa-solid fa-gear" aria-hidden="true"></i><span>Settings</span>
+        </a>
+      </li>
+    </ul>
+  </nav>
+  {% endwith %}
+  <form method="post" action="{% url 'accounts:logout' %}" class="sidebar-logout">
+    {% csrf_token %}
+    <button type="submit" class="sidebar-link sidebar-logout-btn"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Log out</span></button>
+  </form>
+</aside>

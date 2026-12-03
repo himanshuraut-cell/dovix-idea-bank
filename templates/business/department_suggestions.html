@@ -1,0 +1,33 @@
+{% extends "app_base.html" %}
+
+{% block body_class %}app-body{% endblock %}
+
+{% block app_content %}
+<section class="container narrow">
+
+  <header class="page-head">
+    <h1>Suggested departments</h1>
+    <p class="muted">Tick the departments to add. Nothing is added until you press the button. You can edit or archive them later.</p>
+  </header>
+
+  <form method="post" action="{% url 'business:department_suggest_accept' execution.pk %}" class="stack">
+    {% csrf_token %}
+    {% for item in suggestions %}
+      <div class="card action-card">
+        <label class="form-row">
+          <input type="checkbox" name="pick" value="{{ forloop.counter0 }}" checked>
+          <strong>{{ item.name }}</strong>
+        </label>
+        {% if item.description %}<p class="muted">{{ item.description }}</p>{% endif %}
+        {% if item.objectives %}<p class="fine-print">{{ item.objectives|linebreaksbr }}</p>{% endif %}
+        <input type="hidden" name="name_{{ forloop.counter0 }}" value="{{ item.name }}">
+        <textarea name="description_{{ forloop.counter0 }}" hidden>{{ item.description }}</textarea>
+        <textarea name="objectives_{{ forloop.counter0 }}" hidden>{{ item.objectives }}</textarea>
+      </div>
+    {% endfor %}
+    <div class="actions">
+      <button type="submit" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add selected departments</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

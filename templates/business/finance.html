@@ -1,0 +1,118 @@
+{% extends "app_base.html" %}
+
+{% block body_class %}app-body{% endblock %}
+
+{% block app_content %}
+<section class="container">
+
+  <header class="page-head">
+    <h1>Finances</h1>
+    <p class="muted">{{ execution.name }} &middot; amounts in {{ execution.currency }}. Only what you record here appears in actual figures.</p>
+  </header>
+
+  <div class="stat-row">
+    <div class="card stat-card"><span class="muted">Actual investment</span><strong>{{ money.actual_investment|floatformat:2 }}</strong></div>
+    <div class="card stat-card"><span class="muted">Expenses</span><strong>{{ money.expenses|floatformat:2 }}</strong></div>
+    <div class="card stat-card"><span class="muted">Revenue</span><strong>{{ money.revenue|floatformat:2 }}</strong></div>
+    <div class="card stat-card"><span class="muted">Net position</span><strong>{{ money.net|floatformat:2 }}</strong></div>
+  </div>
+
+  <section class="card action-card" id="record">
+    <h2 class="h4">Record a transaction</h2>
+    <form method="post" action="{% url 'business:finance_add' execution.pk %}" class="stack">
+      {% csrf_token %}
+      <div class="form-row">
+        {% for field in form %}{% if field.name == "kind" or field.name == "category" %}{% include "partials/form_field.html" %}{% endif %}{% endfor %}
+      </div>
+      <div class="form-row">
+        {% for field in form %}{% if field.name == "amount" or field.name == "transaction_date" %}{% include "partials/form_field.html" %}{% endif %}{% endfor %}
+      </div>
+      {% for field in form %}{% if field.name == "description" %}{% include "partials/form_field.html" %}{% endif %}{% endfor %}
+      <div class="actions"><button type="submit" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i> Record</button></div>
+    </form>
+    <p class="fine-print">Choose a type first. Investment, expense and revenue each have their own categories.</p>
+    <script>
+      (function () {
+        var typeSelect = document.getElementById("id_kind");
+        var categorySelect = document.getElementById("id_category");
+        if (!typeSelect || !categorySelect) return;
+        // Which category group each type uses.
+        var groupFor = {
+          initial_investment: "investment",
+          additional_investment: "investment",
+          expense: "expense",
+          revenue: "revenue"
+        };
+        function showMatchingCategories() {
+          var group = groupFor[typeSelect.value];
+          var firstVisible = null;
+          Array.prototype.forEach.call(categorySelect.options, function (option) {
+            var match = option.getAttribute("data-kind") === group;
+            option.hidden = !match;
+            option.disabled = !match;
+            if (match && !firstVisible) firstVisible = option;
+          });
+          var current = categorySelect.options[categorySelect.selectedIndex];
+          if (!current || current.disabled) {
+            if (firstVisible) firstVisible.selected = true;
+          }
+        }
+        typeSelect.addEventListener("change", showMatchingCategories);
+        showMatchingCategories();
+      })();
+    </script>
+  </section>
+
+  <section class="card">
+    <h2 class="h4">Recent records</h2>
+    {% if transactions %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Description</th><th>Amount</th><th>Files</th><th></th></tr></thead>
+          <tbody>
+            {% for item in transactions %}
+              <tr>
+                <td>{{ item.transaction_date|date:"d M Y" }}</td>
+                <td>{{ item.get_kind_display }}</td>
+                <td>{{ item.category.name }}</td>
+                <td>{{ item.description|default:"" }}</td>
+                <td>{{ item.amount|floatformat:2 }} {{ item.currency }}</td>
+                <td>
+                  <details class="manage-item">
+                    <summary>{{ item.attachments.all|length }} file(s)</summary>
+                    <div class="manage-body">
+                      {% for file in item.attachments.all %}
+                        <div class="dash-row">
+                          <a href="{% url 'business:finance_attachment_download' execution.pk item.pk file.pk %}"><i class="fa-solid fa-paperclip" aria-hidden="true"></i> {{ file.original_name }}</a>
+                          <form method="post" action="{% url 'business:finance_attachment_delete' execution.pk item.pk file.pk %}" class="inline-form" data-confirm="Remove this file?" data-confirm-title="Remove file?" data-confirm-ok="Remove" data-confirm-danger>
+                            {% csrf_token %}<button type="submit" class="btn btn-ghost btn-sm danger">Remove</button>
+                          </form>
+                        </div>
+                      {% endfor %}
+                      <form method="post" action="{% url 'business:finance_attachment_upload' execution.pk item.pk %}" enctype="multipart/form-data" class="stack">
+                        {% csrf_token %}
+                        <input class="form-input" type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.csv,.xlsx,.docx,.txt" required aria-label="File to attach">
+                        <p class="fine-print">Up to 5 MB, 10 files per record.</p>
+                        <button type="submit" class="btn btn-outline btn-sm">Attach</button>
+                      </form>
+                    </div>
+                  </details>
+                </td>
+                <td>
+                  <form method="post" action="{% url 'business:finance_delete' execution.pk item.pk %}" class="inline-form"
+                        data-confirm="This changes the totals." data-confirm-title="Remove this record?" data-confirm-ok="Remove" data-confirm-danger>
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-ghost btn-sm danger">Remove</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted">Nothing recorded yet.</p>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}

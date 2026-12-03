@@ -1,0 +1,143 @@
+{% extends "app_base.html" %}
+
+{% block body_class %}app-body{% endblock %}
+
+{% block app_content %}
+<section class="container">
+  {% if switcher|length > 1 %}
+    <nav class="business-switcher" aria-label="Switch business">
+      {% for other in switcher %}
+        <a class="chip {% if other.pk == execution.pk %}is-active{% endif %}" href="{% url 'business:tasks' other.pk %}"
+           {% if other.pk == execution.pk %}aria-current="page"{% endif %}>{{ other.name }}</a>
+      {% endfor %}
+    </nav>
+  {% endif %}
+
+
+  <header class="page-head">
+    <h1>Tasks</h1>
+    <p class="muted">{{ execution.name }}{% if readiness is not None %} &middot; readiness {{ readiness }}%{% else %} &middot; readiness not started{% endif %}</p>
+  </header>
+
+  {% if draft_count %}
+    <div class="flash flash-info" role="status">
+      <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+      <span>{{ draft_count }} AI-suggested task(s) are waiting for your review. <a href="{% url 'business:task_drafts' execution.pk %}">Review them</a>.</span>
+    </div>
+  {% endif %}
+
+  <div class="stat-row">
+    <div class="card stat-card"><span class="muted">Total</span><strong>{{ stats.total }}</strong></div>
+    <div class="card stat-card"><span class="muted">Completed</span><strong>{{ stats.completed }}</strong></div>
+    <div class="card stat-card"><span class="muted">Pending</span><strong>{{ stats.pending }}</strong></div>
+    <div class="card stat-card"><span class="muted">Blocked</span><strong>{{ stats.blocked }}</strong></div>
+    <div class="card stat-card"><span class="muted">Overdue</span><strong>{{ stats.overdue }}</strong></div>
+  </div>
+
+  <form method="get" class="card filter-bar" role="search">
+    <input class="form-input" type="search" name="q" value="{{ filters.q }}" placeholder="Search tasks" aria-label="Search tasks">
+    <select class="form-input" name="phase" aria-label="Phase">
+      <option value="">All phases</option>
+      {% for n in "12345" %}<option value="{{ n }}" {% if filters.phase == n %}selected{% endif %}>Phase {{ n }}</option>{% endfor %}
+    </select>
+    <select class="form-input" name="department" aria-label="Department">
+      <option value="">All departments</option>
+      {% for d in departments %}<option value="{{ d.pk }}" {% if filters.department == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>{% endfor %}
+    </select>
+    <select class="form-input" name="priority" aria-label="Priority">
+      <option value="">All priorities</option>
+      {% for value, label in priorities %}<option value="{{ value }}" {% if filters.priority == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <select class="form-input" name="status" aria-label="Status">
+      <option value="">All statuses</option>
+      {% for value, label in statuses %}<option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <select class="form-input" name="due" aria-label="Due date">
+      <option value="">Any due date</option>
+      <option value="overdue" {% if filters.due == "overdue" %}selected{% endif %}>Overdue</option>
+      <option value="week" {% if filters.due == "week" %}selected{% endif %}>Due in 7 days</option>
+      <option value="none" {% if filters.due == "none" %}selected{% endif %}>No due date</option>
+    </select>
+    <select class="form-input" name="sort" aria-label="Sort">
+      <option value="due" {% if filters.sort == "due" %}selected{% endif %}>Sort: due date</option>
+      <option value="priority" {% if filters.sort == "priority" %}selected{% endif %}>Sort: priority</option>
+      <option value="title" {% if filters.sort == "title" %}selected{% endif %}>Sort: title</option>
+      <option value="status" {% if filters.sort == "status" %}selected{% endif %}>Sort: status</option>
+    </select>
+    <button type="submit" class="btn btn-outline">Apply</button>
+    <a class="btn btn-ghost" href="?view={{ view }}">Clear</a>
+  </form>
+
+  <div class="actions view-toggle">
+    <a class="btn btn-ghost btn-sm {% if view == 'list' %}is-active{% endif %}" href="?view=list&amp;{{ request.GET.urlencode|default:'' }}">List</a>
+    <a class="btn btn-ghost btn-sm {% if view == 'kanban' %}is-active{% endif %}" href="?view=kanban">Board</a>
+    <a class="btn btn-ghost btn-sm" href="?archived={% if archived_view %}0{% else %}1{% endif %}">{% if archived_view %}Show active tasks{% else %}Show archived{% endif %}</a>
+  </div>
+
+  {% if view == "kanban" %}
+    <div class="kanban">
+      {% for column in kanban %}
+        <div class="kanban-column">
+          <h2 class="h5">{{ column.label }} <span class="muted">({{ column.tasks|length }})</span></h2>
+          {% for task in column.tasks %}
+            <a class="card kanban-card" href="{% url 'business:task_detail' execution.pk task.pk %}">
+              <strong>{{ task.title }}</strong>
+              <span class="fine-print">{% if task.department %}{{ task.department.name }}{% endif %}{% if task.due_date %} &middot; due {{ task.due_date|date:"d M" }}{% endif %}</span>
+              {% if task.status == "blocked" %}<span class="fine-print blocked-reason">{{ task.blocked_reason }}</span>{% endif %}
+            </a>
+          {% empty %}
+            <p class="fine-print muted">Nothing here.</p>
+          {% endfor %}
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    {% if page.object_list %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Task</th><th>Phase</th><th>Department</th><th>Priority</th><th>Status</th><th>Due</th></tr></thead>
+          <tbody>
+            {% for task in page.object_list %}
+              <tr>
+                <td>
+                  <a href="{% url 'business:task_detail' execution.pk task.pk %}">{{ task.title }}</a>
+                  {% if task.status == "blocked" %}<div class="fine-print blocked-reason">{{ task.blocked_reason }}</div>{% endif %}
+                </td>
+                <td>{% if task.phase_number %}{{ task.phase_number }}{% else %}&ndash;{% endif %}</td>
+                <td>{{ task.department.name|default:"&ndash;" }}</td>
+                <td><span class="badge priority-{{ task.priority }}">{{ task.get_priority_display }}</span></td>
+                <td>{{ task.get_status_display }}</td>
+                <td>{% if task.due_date %}{{ task.due_date|date:"d M Y" }}{% else %}&ndash;{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if page.has_other_pages %}
+        <nav class="pager" aria-label="Pages">
+          {% if page.has_previous %}<a class="btn btn-ghost btn-sm" href="?page={{ page.previous_page_number }}&amp;{{ request.GET.urlencode }}">Previous</a>{% endif %}
+          <span class="muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+          {% if page.has_next %}<a class="btn btn-ghost btn-sm" href="?page={{ page.next_page_number }}&amp;{{ request.GET.urlencode }}">Next</a>{% endif %}
+        </nav>
+      {% endif %}
+    {% else %}
+      <div class="card empty-state">
+        <span class="empty-icon"><i class="fa-solid fa-list-check" aria-hidden="true"></i></span>
+        <p class="muted">No tasks match these filters yet.</p>
+        <a class="btn btn-outline" href="{% url 'business:task_drafts' execution.pk %}">Generate tasks from your roadmap</a>
+      </div>
+    {% endif %}
+  {% endif %}
+
+  {% if not archived_view %}
+    <details class="card advanced-options" id="add-task"{% if open_add %} open{% endif %}>
+      <summary>Add a task manually</summary>
+      <form method="post" action="{% url 'business:task_create' execution.pk %}" class="stack advanced-body">
+        {% csrf_token %}
+        {% for field in form %}{% include "partials/form_field.html" %}{% endfor %}
+        <button type="submit" class="btn btn-primary">Create task</button>
+      </form>
+    </details>
+  {% endif %}
+</section>
+{% endblock %}

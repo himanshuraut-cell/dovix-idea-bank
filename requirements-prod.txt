@@ -1,0 +1,2 @@
+# Production-only: web server for Linux deployments (not used on Windows development).
+gunicorn>=23.0

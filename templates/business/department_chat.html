@@ -1,0 +1,116 @@
+{% extends "app_base.html" %}
+{% load ui_format %}
+
+{% block body_class %}app-body{% endblock %}
+
+{% block app_content %}
+<section class="container narrow">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="{% url 'business:ai_departments' execution.pk %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> All departments</a>
+  </nav>
+
+  <header class="page-head">
+    <h1><i class="{{ department.icon_class }}" aria-hidden="true"></i> {{ department.name }}</h1>
+    <p class="muted">{{ department.responsibilities }}</p>
+  </header>
+
+  <section class="card chat-panel" aria-label="Conversation with {{ department.name }}">
+    <div class="chat-panel-head">
+      <h2 class="h4">Conversation</h2>
+    </div>
+
+    <div class="chat" id="dept-chat" role="log" aria-live="polite">
+    {% for message in chat_messages %}
+      {% if message.role == "assistant" %}
+        <div class="chat-row chat-row--ai">
+          <span class="chat-avatar" aria-hidden="true"><i class="{{ department.icon_class }}"></i></span>
+          <div class="chat-col">
+            <div class="chat-meta"><strong>{{ department.name }}</strong><span>{{ message.created_at|date:"d M Y H:i" }}</span></div>
+            <div class="chat-bubble">
+              {{ message.content|ai_text }}
+              {% if message.recommended_tasks %}
+                <div class="chat-tasks">
+                  <h3 class="h5">Suggested tasks</h3>
+                  <p class="fine-print">Nothing is added until you approve it.</p>
+                  <ul class="plain-list">
+                    {% for item in message.recommended_tasks %}
+                      <li class="chat-task">
+                        <div class="chat-task-title">
+                          <strong>{{ item.title }}</strong>
+                          <span class="ui-badge ui-badge--{{ item.priority|status_class }}">{{ item.priority|readable }}</span>
+                        </div>
+                        {% if item.description %}<p class="muted">{{ item.description }}</p>{% endif %}
+                        {% if item.task_id %}
+                          <span class="fine-print">Task created.</span>
+                          <a href="{% url 'business:task_detail' execution.pk item.task_id %}">Open task</a>
+                        {% else %}
+                          <form method="post" action="{% url 'business:ai_department_approve' execution.pk department.key message.pk forloop.counter0 %}" class="inline-form">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-outline btn-sm"><i class="fa-solid fa-check" aria-hidden="true"></i> Approve and create task</button>
+                          </form>
+                        {% endif %}
+                      </li>
+                    {% endfor %}
+                  </ul>
+                </div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      {% else %}
+        <div class="chat-row chat-row--user">
+          <div class="chat-col">
+            <div class="chat-meta"><span>You</span><span>{{ message.created_at|date:"d M Y H:i" }}</span></div>
+            <div class="chat-bubble"><p>{{ message.content|linebreaksbr }}</p></div>
+          </div>
+        </div>
+      {% endif %}
+    {% empty %}
+      <p class="muted">No messages yet. Ask a question below.</p>
+    {% endfor %}
+    </div>
+
+    <div class="chat-composer">
+      {% if questions %}
+        <div class="chat-suggest">
+          {% for question in questions %}
+            <button type="button" class="chat-chip js-suggest" data-question="{{ question }}">{{ question }}</button>
+          {% endfor %}
+        </div>
+      {% endif %}
+      <form method="post" action="{% url 'business:ai_department_message' execution.pk department.key %}" class="chat-form">
+        {% csrf_token %}
+        <label class="sr-only" for="dept-message">Your question</label>
+        <textarea id="dept-message" class="chat-input" name="message" rows="1" maxlength="2000" required placeholder="Message {{ department.name }}"></textarea>
+        <button type="submit" class="chat-send" aria-label="Send message"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i></button>
+      </form>
+    </div>
+  </section>
+</section>
+
+<script>
+  // Open on the latest message, as chat apps do.
+  var chatBox = document.getElementById("dept-chat");
+  if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
+
+  // Suggested questions fill the message box.
+  document.querySelectorAll(".js-suggest").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var box = document.getElementById("dept-message");
+      box.value = button.getAttribute("data-question");
+      box.focus();
+    });
+  });
+
+  // Enter sends; Shift+Enter starts a new line.
+  var input = document.getElementById("dept-message");
+  if (input) {
+    input.addEventListener("keydown", function (event) {
+      if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        if (input.form.reportValidity()) input.form.requestSubmit();
+      }
+    });
+  }
+</script>
+{% endblock %}

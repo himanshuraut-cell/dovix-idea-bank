@@ -1,0 +1,16 @@
+<details class="manage-item">
+  <summary>Rename or delete</summary>
+  <div class="manage-body">
+    <form method="post" action="{% url 'business:rename_item' kind item.pk %}" class="inline-rename">
+      {% csrf_token %}
+      <label class="sr-only" for="title-{{ kind }}-{{ item.pk }}">Name</label>
+      <input id="title-{{ kind }}-{{ item.pk }}" class="form-input" type="text" name="title" value="{{ item.title }}" maxlength="200" required>
+      <button type="submit" class="btn btn-outline btn-sm">Save name</button>
+    </form>
+    <form method="post" action="{% url 'business:delete_item' kind item.pk %}" class="inline-form"
+          data-confirm="This cannot be undone." data-confirm-title="Delete this item?" data-confirm-ok="Delete" data-confirm-danger>
+      {% csrf_token %}
+      <button type="submit" class="btn btn-ghost btn-sm danger"><i class="fa-solid fa-trash" aria-hidden="true"></i> Delete</button>
+    </form>
+  </div>
+</details>

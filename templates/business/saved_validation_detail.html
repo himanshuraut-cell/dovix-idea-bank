@@ -1,0 +1,33 @@
+{% extends "app_base.html" %}
+
+{% block body_class %}app-body{% endblock %}
+
+{% block app_content %}
+<section class="container narrow">
+
+  <header class="page-head">
+    <h1>{{ saved.title }}</h1>
+    <p class="muted">
+      <span class="badge {{ final.recommendation_style }}">{{ final.recommendation_label }}</span>
+      Saved {{ saved.created_at|date:"d M Y" }}
+    </p>
+  </header>
+
+  <div class="flash flash-info" role="note">
+    <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+    <span>Preliminary AI assessment. Live market data was not checked. Verify before you invest.</span>
+  </div>
+
+  <div class="card action-card">
+    <h2 class="h4">Next steps</h2>
+    <div class="actions">
+      {% if saved.source_job_id %}
+        <a class="btn btn-outline" href="{% url 'business:validate' %}?refine={{ saved.source_job_id }}"><i class="fa-solid fa-pen" aria-hidden="true"></i> Refine idea</a>
+      {% endif %}
+      <a class="btn btn-primary" href="{% url 'business:saved_validation_roadmap' saved.pk %}"><i class="fa-solid fa-route" aria-hidden="true"></i> Generate business roadmap</a>
+    </div>
+  </div>
+
+  {% include "business/partials/validation_sections.html" %}
+</section>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "app_base.html" %}
+
+{% block body_class %}app-body{% endblock %}
+
+{% block app_content %}
+<section class="container">
+  <header class="page-head">
+    <h1>Saved roadmaps</h1>
+    <p class="muted">Roadmaps you have generated. Only you can see them.</p>
+  </header>
+
+  {% if roadmaps %}
+    <div class="idea-grid">
+      {% for roadmap in roadmaps %}
+        <article class="card idea-card">
+          <h2 class="h4">{{ roadmap.title }}</h2>
+          <p class="fine-print">{{ roadmap.get_status_display }} &middot; {{ roadmap.created_at|date:"d M Y" }}</p>
+          <div class="idea-actions">
+            <a class="btn btn-outline btn-sm" href="{% url 'business:roadmap_detail' roadmap.pk %}">Open</a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card empty-state">
+      <span class="empty-icon"><i class="fa-solid fa-route" aria-hidden="true"></i></span>
+      <h2 class="h4">No roadmaps yet</h2>
+      <p class="muted">Generate a roadmap from a validated idea, or start one directly.</p>
+      <a class="btn btn-primary" href="{% url 'business:roadmap_form' %}">Generate a roadmap</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

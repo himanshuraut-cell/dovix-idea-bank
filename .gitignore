@@ -1,0 +1,68 @@
+# ---------------------------------------------------------------------------
+# Dovix Idea Bank: git ignore rules
+# ---------------------------------------------------------------------------
+
+# Virtual environments
+.ideabank/
+venv/
+.venv/
+env/
+
+# Environment files and secrets. Keep the template (.env.example) tracked.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.json
+
+# Python bytecode and tooling caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Packaging and build output
+build/
+dist/
+*.egg-info/
+*.egg
+pip-log.txt
+
+# Django: local database, uploads and collected static files
+*.sqlite3
+*.sqlite3-journal
+db.sqlite3
+/media/
+/staticfiles/
+/private_uploads/
+
+# Celery and logs
+celerybeat-schedule
+celerybeat.pid
+*.log
+logs/
+
+# Node tooling, if a frontend build is ever added
+node_modules/
+
+# Editors and IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Operating system files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+
+# Claude Code local settings
+.claude/settings.local.json

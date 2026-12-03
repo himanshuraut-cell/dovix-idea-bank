@@ -1,0 +1,28 @@
+{% extends "app_base.html" %}
+
+{% block body_class %}app-body{% endblock %}
+
+{% block app_content %}
+<section class="container narrow">
+  <header class="page-head">
+    <h1>Your profile</h1>
+    <p class="muted">{{ user.email }}</p>
+  </header>
+
+  <div class="card">
+    <form method="post" novalidate class="stack">
+      {% csrf_token %}
+      <div class="form-row">
+        {% for field in form %}{% if field.name == "first_name" or field.name == "last_name" %}{% include "partials/form_field.html" %}{% endif %}{% endfor %}
+      </div>
+      <div class="form-row">
+        {% for field in form %}{% if field.name == "country" or field.name == "state" or field.name == "city" or field.name == "phone" %}{% include "partials/form_field.html" %}{% endif %}{% endfor %}
+      </div>
+      <div class="actions">
+        <button type="submit" class="btn btn-primary">Save profile</button>
+        <a class="btn btn-outline" href="{% url 'accounts:password_change' %}">Change password</a>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "accounts/_auth_card.html" %}
+
+{% block auth_heading %}Welcome back{% endblock %}
+{% block auth_intro %}<p class="muted">Log in to view your saved ideas, reports and roadmaps.</p>{% endblock %}
+
+{% block auth_body %}
+<form method="post" novalidate class="stack">
+  {% csrf_token %}
+  {% if form.non_field_errors %}
+    <div class="flash flash-error" role="alert">
+      <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+      <span>{{ form.non_field_errors|join:" " }}</span>
+    </div>
+  {% endif %}
+  {% for field in form.visible_fields %}{% include "partials/form_field.html" %}{% endfor %}
+  <input type="hidden" name="next" value="{{ next|default:'' }}">
+  <div class="inline-between">
+    <a class="link-subtle" href="{% url 'accounts:password_reset' %}">Forgot password?</a>
+  </div>
+  <button type="submit" class="btn btn-primary btn-block">Log in</button>
+</form>
+<p class="auth-switch">New here? <a href="{% url 'accounts:register' %}">Create an account</a></p>
+{% endblock %}

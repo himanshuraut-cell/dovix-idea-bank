@@ -1,0 +1,247 @@
+{% extends "app_base.html" %}
+
+{% block body_class %}app-body{% endblock %}
+
+{% block app_content %}
+<section class="container task-page">
+
+  <a class="task-back" href="{% url 'business:tasks' execution.pk %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to tasks</a>
+
+  <header class="card task-head">
+    <div class="task-head-main">
+      <h1>{{ task.title }}</h1>
+      <div class="task-badges">
+        <span class="badge priority-{{ task.priority }}">{{ task.get_priority_display }}</span>
+        <span class="badge">{{ task.get_status_display }}</span>
+        {% if task.ai_generated %}<span class="badge">AI-generated{% if task.user_edited %}, edited{% endif %}</span>{% endif %}
+        {% if task.archived %}<span class="badge">Archived</span>{% endif %}
+        {% if is_overdue %}<span class="badge badge-warning">Overdue</span>{% endif %}
+      </div>
+      {% if task.status == "blocked" %}<p class="blocked-reason"><i class="fa-solid fa-lock" aria-hidden="true"></i> {{ task.blocked_reason }}</p>{% endif %}
+    </div>
+    {% if not task.archived %}
+      <button type="button" class="btn btn-outline btn-sm task-edit-btn" data-edit-toggle aria-controls="task-edit" aria-expanded="false" title="Edit task">
+        <i class="fa-solid fa-pen" aria-hidden="true"></i> Edit
+      </button>
+    {% endif %}
+  </header>
+
+  {% if task.status == "draft" %}
+    <div class="flash flash-info"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> <span>This is a draft. <a href="{% url 'business:task_drafts' execution.pk %}">Approve it on the drafts page</a> to start work on it.</span></div>
+  {% endif %}
+
+  <div class="task-layout">
+    <div class="task-col-main">
+
+      <div class="card" id="task-view">
+        <h2 class="h4">Details</h2>
+        <dl class="detail-list">
+          {% if task.description %}<div class="detail-row"><dt>Description</dt><dd>{{ task.description|linebreaksbr }}</dd></div>{% endif %}
+          <div class="detail-row"><dt>Phase</dt><dd>{% if task.phase_number %}Phase {{ task.phase_number }}{% else %}Not linked{% endif %}</dd></div>
+          <div class="detail-row"><dt>Department</dt><dd>{{ task.department.name|default:"Not set" }}</dd></div>
+          <div class="detail-row"><dt>Dates</dt><dd>{% if task.start_date %}Start {{ task.start_date|date:"d M Y" }}{% endif %} {% if task.due_date %}Due {{ task.due_date|date:"d M Y" }}{% endif %}{% if not task.start_date and not task.due_date %}Not scheduled{% endif %}</dd></div>
+          <div class="detail-row"><dt>Estimated</dt><dd>{% if task.estimated_duration_days %}{{ task.estimated_duration_days }} day(s){% else %}Duration not set{% endif %}{% if task.estimated_cost %}, cost {{ task.estimated_cost }}{% endif %}</dd></div>
+          {% if task.actual_cost %}<div class="detail-row"><dt>Actual cost</dt><dd>{{ task.actual_cost }}</dd></div>{% endif %}
+          {% if task.resources %}<div class="detail-row"><dt>Required resources</dt><dd><ul class="plain-bullets">{% for r in task.resources %}<li>{{ r }}</li>{% endfor %}</ul></dd></div>{% endif %}
+          {% if task.criteria %}<div class="detail-row"><dt>Completion criteria</dt><dd><ul class="checklist">{% for c in task.criteria %}<li><i class="fa-regular fa-square" aria-hidden="true"></i> {{ c }}</li>{% endfor %}</ul></dd></div>{% endif %}
+          {% if task.expected_outcome %}<div class="detail-row"><dt>Expected outcome</dt><dd>{{ task.expected_outcome }}</dd></div>{% endif %}
+          {% if task.steps %}<div class="detail-row"><dt>Steps</dt><dd><ol class="plain-list">{% for s in task.steps %}<li>{{ s }}</li>{% endfor %}</ol></dd></div>{% endif %}
+          {% if task.source_section %}<div class="detail-row"><dt>From roadmap</dt><dd>{{ task.source_section }}</dd></div>{% endif %}
+        </dl>
+      </div>
+
+      <div class="card" id="task-edit" hidden>
+        <div class="task-edit-head">
+          <h2 class="h4">Edit task</h2>
+          <button type="button" class="btn btn-ghost btn-sm" data-edit-cancel>Cancel</button>
+        </div>
+        <form method="post" action="{% url 'business:task_update' execution.pk task.pk %}" class="stack">
+          {% csrf_token %}
+          {% for field in form %}{% include "partials/form_field.html" %}{% endfor %}
+          <div class="actions">
+            <button type="submit" class="btn btn-primary">Save changes</button>
+            <button type="button" class="btn btn-ghost" data-edit-cancel>Cancel</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2 class="h4">Notes</h2>
+        {% if task.notes %}<pre class="notes">{{ task.notes }}</pre>{% endif %}
+        <form method="post" action="{% url 'business:task_note' execution.pk task.pk %}" class="stack">
+          {% csrf_token %}
+          <textarea class="form-input" name="note" rows="2" maxlength="1000" aria-label="New note" required></textarea>
+          <div><button type="submit" class="btn btn-outline btn-sm">Add note</button></div>
+        </form>
+      </div>
+
+      {% if activity %}
+        <div class="card">
+          <h2 class="h4">History</h2>
+          <ul class="plain-list">
+            {% for item in activity %}<li class="fine-print">{{ item.created_at|date:"d M Y H:i" }} &middot; {{ item.detail }}</li>{% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+    </div>
+
+    <aside class="task-col-side">
+
+      <div class="card">
+        <h2 class="h4">Status</h2>
+        <div class="task-status-actions">
+          {% for value in transitions %}
+            <form method="post" action="{% url 'business:task_status' execution.pk task.pk %}" class="inline-form">
+              {% csrf_token %}
+              <input type="hidden" name="status" value="{{ value }}">
+              <button type="submit" class="btn {% if value == 'completed' %}btn-primary{% else %}btn-outline{% endif %} btn-sm">
+                {% if value == "completed" %}<i class="fa-solid fa-circle-check" aria-hidden="true"></i> {% endif %}Mark as {{ value|cut:"_"|capfirst }}
+              </button>
+            </form>
+          {% endfor %}
+          {% if not task.archived %}
+            <form method="post" action="{% url 'business:task_archive' execution.pk task.pk %}" class="inline-form">
+              {% csrf_token %}<input type="hidden" name="action" value="archive">
+              <button type="submit" class="btn btn-ghost btn-sm">Archive</button>
+            </form>
+          {% else %}
+            <form method="post" action="{% url 'business:task_archive' execution.pk task.pk %}" class="inline-form">
+              {% csrf_token %}<input type="hidden" name="action" value="restore">
+              <button type="submit" class="btn btn-ghost btn-sm">Restore</button>
+            </form>
+          {% endif %}
+        </div>
+        {% if unmet %}<p class="fine-print">Finish these first: {% for p in unmet %}{{ p.title }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+      </div>
+
+      <div class="card">
+        <h2 class="h4">Dependencies</h2>
+        {% if prerequisites %}
+          <ul class="plain-list task-deps">
+            {% for dep in prerequisites %}
+              <li class="task-dep">
+                <span>Waits for <strong>{{ dep.prerequisite.title }}</strong> ({{ dep.prerequisite.get_status_display }}){% if dep.dependency_type == "recommended" %} <span class="badge">recommended order</span>{% endif %}</span>
+                <form method="post" action="{% url 'business:dependency_remove' execution.pk dep.pk %}" class="inline-form">
+                  {% csrf_token %}
+                  {% if dep.dependency_type == "mandatory" %}<input type="hidden" name="confirm" value="yes">{% endif %}
+                  <button type="submit" class="btn btn-ghost btn-sm danger" {% if dep.dependency_type == "mandatory" %}data-confirm="This task will no longer wait for it." data-confirm-title="Remove this required dependency?" data-confirm-ok="Remove" data-confirm-danger{% endif %}>Remove</button>
+                </form>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="muted">No prerequisites.</p>
+        {% endif %}
+        {% if dependents %}<p class="fine-print">Waiting for this task: {% for d in dependents %}{{ d.task.title }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+
+        {% if dependency_enabled and candidates %}
+          <details class="task-add-dep">
+            <summary>Add dependency</summary>
+            <form method="post" action="{% url 'business:dependency_add' execution.pk task.pk %}" class="stack">
+              {% csrf_token %}
+              <div class="form-group">
+                <label class="form-label" for="prereq">This task waits for</label>
+                <select id="prereq" name="prerequisite" class="form-input">
+                  {% for c in candidates %}<option value="{{ c.pk }}">{{ c.title }}</option>{% endfor %}
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="kind">Type</label>
+                <select id="kind" name="kind" class="form-input">
+                  {% for value, label in dependency_kinds %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+                </select>
+              </div>
+              <div><button type="submit" class="btn btn-outline btn-sm">Add dependency</button></div>
+            </form>
+          </details>
+        {% endif %}
+      </div>
+
+      {% if virtual_enabled %}
+      <div class="card">
+        <h2 class="h4">AI department work</h2>
+        {% for work in task_works %}
+          <div class="task-work">
+            <strong>{{ work.department.name }}</strong>
+            <p class="fine-print">{{ work.report.summary|truncatechars:160 }}</p>
+            <div class="task-work-meta">
+              <span class="fine-print">{{ work.created_at|date:"d M Y H:i" }}</span>
+              <a href="{% url 'business:department_reports' execution.pk %}#work-{{ work.pk }}">Full report</a>
+            </div>
+          </div>
+        {% empty %}
+          <p class="muted">No department has worked on this task yet.</p>
+        {% endfor %}
+        {% if ai_departments and task.status != "completed" and not task.archived %}
+          <form method="post" action="{% url 'business:task_department_work' execution.pk task.pk %}" class="stack">
+            {% csrf_token %}
+            <div class="form-group">
+              <label class="form-label" for="dept-pick">Ask a department to work on this task</label>
+              <select id="dept-pick" name="department" class="form-input">
+                {% for d in ai_departments %}<option value="{{ d.key }}">{{ d.name }}</option>{% endfor %}
+              </select>
+            </div>
+            <div><button type="submit" class="btn btn-outline btn-sm"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Get department report</button></div>
+          </form>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      <div class="card">
+        <h2 class="h4">Attachments</h2>
+        {% for file in attachments %}
+          <div class="task-file">
+            <div class="task-file-info">
+              <i class="fa-solid fa-paperclip" aria-hidden="true"></i>
+              <div>
+                <a href="{% url 'business:task_attachment_download' execution.pk task.pk file.pk %}?inline=1" target="_blank" rel="noopener">{{ file.original_name }}</a>
+                <span class="fine-print">{{ file.size_bytes|filesizeformat }}</span>
+              </div>
+            </div>
+            <div class="task-file-actions">
+              <a class="icon-btn" href="{% url 'business:task_attachment_download' execution.pk task.pk file.pk %}?inline=1" target="_blank" rel="noopener" title="View" aria-label="View {{ file.original_name }}"><i class="fa-regular fa-eye" aria-hidden="true"></i></a>
+              <a class="icon-btn" href="{% url 'business:task_attachment_download' execution.pk task.pk file.pk %}" title="Download" aria-label="Download {{ file.original_name }}"><i class="fa-solid fa-download" aria-hidden="true"></i></a>
+              <form method="post" action="{% url 'business:task_attachment_delete' execution.pk task.pk file.pk %}" class="inline-form" data-confirm="Remove this file?" data-confirm-title="Remove file?" data-confirm-ok="Remove" data-confirm-danger>
+                {% csrf_token %}<button type="submit" class="btn btn-ghost btn-sm danger">Remove</button>
+              </form>
+            </div>
+          </div>
+        {% empty %}
+          <p class="muted">No files attached.</p>
+        {% endfor %}
+        <details class="task-add-dep">
+          <summary>Attach a file</summary>
+          <form method="post" action="{% url 'business:task_attachment_upload' execution.pk task.pk %}" enctype="multipart/form-data" class="stack">
+            {% csrf_token %}
+            <input class="form-input" type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.csv,.xlsx,.docx,.txt" required aria-label="File to attach">
+            <p class="fine-print">PDF, PNG, JPG, CSV, XLSX, DOCX or TXT. Up to 5 MB and 10 files per task.</p>
+            <div><button type="submit" class="btn btn-outline btn-sm">Attach file</button></div>
+          </form>
+        </details>
+      </div>
+
+    </aside>
+  </div>
+</section>
+
+<script>
+(function () {
+  var view = document.getElementById("task-view");
+  var edit = document.getElementById("task-edit");
+  if (!view || !edit) return;
+  var toggles = document.querySelectorAll("[data-edit-toggle]");
+  function setEditing(on) {
+    edit.hidden = !on;
+    view.hidden = on;
+    toggles.forEach(function (b) { b.setAttribute("aria-expanded", on ? "true" : "false"); });
+    if (on) edit.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  toggles.forEach(function (b) {
+    b.addEventListener("click", function () { setEditing(edit.hidden); });
+  });
+  document.querySelectorAll("[data-edit-cancel]").forEach(function (b) {
+    b.addEventListener("click", function () { setEditing(false); });
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block title %}Maintenance | {{ website.site_name }}{% endblock %}
+
+{% block content %}
+<section class="container narrow">
+  <div class="empty-state">
+    <span class="empty-icon"><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i></span>
+    <h1>Scheduled maintenance</h1>
+    <p class="muted">{{ website.maintenance_message }}</p>
+  </div>
+</section>
+{% endblock %}

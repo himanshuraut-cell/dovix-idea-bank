@@ -1,0 +1,33 @@
+{% extends "app_base.html" %}
+
+{% block body_class %}app-body{% endblock %}
+
+{% block app_content %}
+<section class="container">
+  <header class="page-head">
+    <h1>Saved ideas</h1>
+    <p class="muted">Ideas you have saved from Discover. Only you can see them.</p>
+  </header>
+
+  {% if ideas %}
+    <div class="idea-grid">
+      {% for saved in ideas %}
+        <article class="card idea-card">
+          <h2 class="h4">{{ saved.title }}</h2>
+          <p class="fine-print">Saved {{ saved.created_at|date:"d M Y" }}</p>
+          <div class="idea-actions">
+            <a class="btn btn-outline btn-sm" href="{% url 'business:saved_idea_detail' saved.pk %}">Open</a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card empty-state">
+      <span class="empty-icon"><i class="fa-regular fa-bookmark" aria-hidden="true"></i></span>
+      <h2 class="h4">No saved ideas yet</h2>
+      <p class="muted">Generate ideas and save the ones you want to keep.</p>
+      <a class="btn btn-primary" href="{% url 'business:discover' %}">Discover ideas</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

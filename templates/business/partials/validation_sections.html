@@ -1,0 +1,53 @@
+{% for section in sections %}
+  <section class="card report-section" id="{{ section.key }}">
+    <h2 class="h4">{{ section.title }}</h2>
+    <dl class="detail-list">
+      {% for item in section.items %}
+        <div class="detail-row">
+          <dt>{{ item.label }}</dt>
+          <dd>
+            {% if item.is_list %}
+              <ul class="plain-bullets">{% for entry in item.value %}<li>{{ entry }}</li>{% endfor %}</ul>
+            {% else %}
+              {{ item.value|linebreaksbr }}
+            {% endif %}
+          </dd>
+        </div>
+      {% endfor %}
+    </dl>
+  </section>
+{% endfor %}
+
+{% if final %}
+  <section class="card report-section" id="final_assessment">
+    <h2 class="h4">Final assessment</h2>
+    <p><span class="badge {{ final.recommendation_style }}">{{ final.recommendation_label }}</span></p>
+    <dl class="detail-list">
+      <div class="detail-row"><dt>Reasoning</dt><dd>{{ final.reasoning|linebreaksbr }}</dd></div>
+      <div class="detail-row">
+        <dt>Assumptions</dt>
+        <dd><ul class="plain-bullets">{% for entry in final.assumptions %}<li>{{ entry }}</li>{% endfor %}</ul></dd>
+      </div>
+      {% for item in final.items %}
+        <div class="detail-row">
+          <dt>{{ item.label }}</dt>
+          <dd>
+            {% if item.is_list %}
+              <ul class="plain-bullets">{% for entry in item.value %}<li>{{ entry }}</li>{% endfor %}</ul>
+            {% else %}
+              {{ item.value|linebreaksbr }}
+            {% endif %}
+          </dd>
+        </div>
+      {% endfor %}
+      <div class="detail-row">
+        <dt>Recommended next steps</dt>
+        <dd><ul class="plain-bullets">{% for entry in final.next_steps %}<li>{{ entry }}</li>{% endfor %}</ul></dd>
+      </div>
+      <div class="detail-row">
+        <dt>Suggested improvements</dt>
+        <dd><ul class="plain-bullets">{% for entry in final.improvements %}<li>{{ entry }}</li>{% endfor %}</ul></dd>
+      </div>
+    </dl>
+  </section>
+{% endif %}

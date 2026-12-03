@@ -1,0 +1,13 @@
+{% if messages %}
+<div class="container flash-stack" role="status" aria-live="polite">
+  {% for message in messages %}
+    <div class="flash flash-{{ message.tags|default:'info' }}" data-flash>
+      <i class="fa-solid {% if message.tags == 'success' %}fa-circle-check{% elif message.tags == 'error' %}fa-circle-exclamation{% else %}fa-circle-info{% endif %}" aria-hidden="true"></i>
+      <span>{{ message }}</span>
+      <button type="button" class="flash-close" aria-label="Dismiss message" data-flash-close>
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+    </div>
+  {% endfor %}
+</div>
+{% endif %}

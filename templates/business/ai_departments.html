@@ -1,0 +1,39 @@
+{% extends "app_base.html" %}
+
+{% block body_class %}app-body{% endblock %}
+
+{% block app_content %}
+<section class="container">
+
+  <header class="page-head">
+    <h1>AI departments</h1>
+    <p class="muted">{{ execution.name }}. Each department reads only the business information it is allowed to see. Its suggestions become tasks only when you approve them.</p>
+  </header>
+
+  <div class="idea-grid">
+    {% for department in departments %}
+      <article class="card idea-card department-card">
+        <div class="idea-card-head">
+          <span class="option-icon"><i class="{{ department.icon_class }}" aria-hidden="true"></i></span>
+          <h2 class="h4">{{ department.name }}</h2>
+        </div>
+        <p class="idea-concept">{{ department.responsibilities }}</p>
+        <div class="actions">
+          <a class="btn btn-primary btn-sm" href="{% url 'business:ai_department_chat' execution.pk department.key %}"><i class="fa-solid fa-comments" aria-hidden="true"></i> Chat</a>
+        </div>
+      </article>
+    {% empty %}
+      <p class="muted">No AI departments are enabled. Ask an administrator to enable them.</p>
+    {% endfor %}
+  </div>
+
+  <section class="card">
+    <div class="panel-head"><h2 class="h4">Recent department reports</h2><a href="{% url 'business:department_reports' execution.pk %}">All reports</a></div>
+    {% for work in recent_work %}
+      <div class="dash-row"><span><strong>{{ work.department.name }}</strong> on {{ work.task.title }} <span class="fine-print">{{ work.created_at|date:"d M Y H:i" }}</span></span></div>
+    {% empty %}
+      <p class="muted">No reports yet. Ask a department to work on a task from the task page.</p>
+    {% endfor %}
+  </section>
+</section>
+{% endblock %}

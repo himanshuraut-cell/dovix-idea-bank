@@ -1,0 +1,100 @@
+{% extends "app_base.html" %}
+
+{% block body_class %}app-body{% endblock %}
+
+{% block app_content %}
+<section class="container">
+
+  <header class="page-head">
+    <h1>Review AI-suggested tasks</h1>
+    <p class="muted"><strong>For:</strong> {{ execution.name }}. These tasks come from this business's roadmap only.</p>
+    <p class="muted">Tasks are generated one roadmap phase at a time. Nothing becomes active until you approve it. A note on a draft explains anything the AI got wrong or could not link.</p>
+  </header>
+
+  <section class="card">
+    <h2 class="h4">Generate by phase</h2>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Phase</th><th>Roadmap ready</th><th>Drafts waiting</th><th>Last run</th><th></th></tr></thead>
+        <tbody>
+          {% for phase in phases %}
+            <tr>
+              <td>{{ phase.number }}. {{ phase.name }}</td>
+              <td>{% if phase.roadmap_ready %}Yes{% else %}No{% endif %}</td>
+              <td>{{ phase.draft_count }}</td>
+              <td>
+                {% if phase.latest %}
+                  {{ phase.latest.get_status_display }}{% if phase.latest.status == "succeeded" %} ({{ phase.latest.created_count }} created, {{ phase.latest.skipped_count }} skipped){% endif %}
+                  {% if phase.latest.error_message %}<div class="fine-print">{{ phase.latest.error_message }}</div>{% endif %}
+                {% else %}Never{% endif %}
+              </td>
+              <td>
+                {% if phase.busy %}
+                  <span class="badge"><i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Generating</span>
+                {% elif phase.roadmap_ready %}
+                  <form method="post" action="{% url 'business:generate_tasks' execution.pk phase.number %}" class="inline-form">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline btn-sm"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> {% if phase.latest.status == "failed" %}Retry{% else %}Generate{% endif %}</button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="panel-head">
+      <h2 class="h4">Drafts ({{ drafts|length }})</h2>
+    </div>
+    {% if drafts %}
+      <form method="post" action="{% url 'business:drafts_approve' execution.pk %}" class="stack">
+        {% csrf_token %}
+        <div class="actions ui-actions-gap">
+          <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-check" aria-hidden="true"></i> Approve selected</button>
+        </div>
+        <ul class="draft-list">
+          {% for task in drafts %}
+            <li class="draft-item">
+              <label class="draft-select">
+                <input type="checkbox" name="task" value="{{ task.pk }}" checked>
+                <strong>{{ task.title }}</strong>
+              </label>
+              <div class="fine-print">
+                Phase {{ task.phase_number|default:"?" }} &middot; {{ task.department.name|default:"No department" }} &middot; {{ task.get_priority_display }}
+                {% if task.estimated_duration_days %}&middot; {{ task.estimated_duration_days }} day(s){% endif %}
+              </div>
+              {% if task.description %}<p class="draft-desc">{{ task.description|linebreaksbr }}</p>{% endif %}
+              <div class="draft-actions">
+                <a href="{% url 'business:task_detail' execution.pk task.pk %}" class="btn btn-ghost btn-sm">Open</a>
+                <button type="submit" class="btn btn-ghost btn-sm danger" formaction="{% url 'business:drafts_reject' execution.pk task.pk %}" data-confirm="The suggested task will be removed." data-confirm-title="Remove this suggested task?" data-confirm-ok="Remove" data-confirm-danger>Reject</button>
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      </form>
+      <div class="actions">
+        {% for phase in phases %}{% if phase.draft_count %}
+          <form method="post" action="{% url 'business:drafts_approve' execution.pk %}" class="inline-form">
+            {% csrf_token %}<input type="hidden" name="all_phase" value="{{ phase.number }}">
+            <button type="submit" class="btn btn-outline btn-sm">Approve all of phase {{ phase.number }}</button>
+          </form>
+        {% endif %}{% endfor %}
+      </div>
+    {% else %}
+      <p class="muted">No drafts waiting. Generate a phase above to create suggested tasks.</p>
+    {% endif %}
+  </section>
+
+  {% if recent_jobs %}
+    <section class="card">
+      <h2 class="h4">Recent generation runs</h2>
+      <ul class="plain-list">
+        {% for job in recent_jobs %}<li class="fine-print">{{ job.created_at|date:"d M Y H:i" }} &middot; phase {{ job.phase_number }} &middot; {{ job.get_status_display }}{% if job.error_message %} &middot; {{ job.error_message }}{% endif %}</li>{% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+</section>
+{% endblock %}

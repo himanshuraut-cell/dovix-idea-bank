@@ -1,0 +1,38 @@
+{% extends app_layout %}
+
+{% block content %}
+<section class="container narrow">
+  <header class="page-head">
+    <h1>Generate your business roadmap</h1>
+    <p class="muted">A five-phase plan: idea and market validation, business plan and finances, legal and banking setup, build and launch, then operations and growth. Each phase is generated in the background, so the full roadmap takes a few minutes.</p>
+  </header>
+
+  {% if notice %}
+    <div class="flash flash-info" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> <span>{{ notice }}</span></div>
+  {% endif %}
+
+  <div class="card">
+    <form method="post" novalidate class="stack">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="flash flash-error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> <span>{{ form.non_field_errors|join:" " }}</span></div>
+      {% endif %}
+
+      {% for field in form %}{% if field.name not in advanced_fields %}{% include "partials/form_field.html" %}{% endif %}{% endfor %}
+
+      <details class="advanced-options">
+        <summary>Advanced options (optional)</summary>
+        <div class="stack advanced-body">
+          {% for field in form %}{% if field.name in advanced_fields %}{% include "partials/form_field.html" %}{% endif %}{% endfor %}
+        </div>
+      </details>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-route" aria-hidden="true"></i> Generate roadmap</button>
+      </div>
+    </form>
+  </div>
+
+  <p class="fine-print">The roadmap is planning guidance. Legal, tax and financial points must be checked with official sources or a qualified professional.</p>
+</section>
+{% endblock %}

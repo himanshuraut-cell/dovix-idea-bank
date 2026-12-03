@@ -1,0 +1,17 @@
+<section class="container">
+  <div class="card ui-section" style="max-width: 560px;">
+    <div class="card-head">
+      <h1 class="h2"><i class="fa-regular fa-circle-question" aria-hidden="true"></i> This business is no longer available</h1>
+    </div>
+    <p>It was deleted, so its workspace, tasks, reports and records have been removed. Your other businesses are not affected.</p>
+    <p class="ui-secondary">If you opened this from a notification, that notification refers to a business that no longer exists.</p>
+    <div class="actions">
+      {% if user.is_authenticated %}
+        <a class="btn btn-primary" href="{% url 'business:my_businesses' %}">Go to my businesses</a>
+        <a class="btn btn-outline" href="{% url 'core:notifications' %}">Back to notifications</a>
+      {% else %}
+        <a class="btn btn-primary" href="{% url 'core:home' %}">Go to home</a>
+      {% endif %}
+    </div>
+  </div>
+</section>

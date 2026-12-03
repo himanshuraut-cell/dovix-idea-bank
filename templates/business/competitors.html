@@ -1,0 +1,163 @@
+{% extends "app_base.html" %}
+{% load ui_format %}
+
+{% block body_class %}app-body{% endblock %}
+
+{% block app_content %}
+<section class="container comp-page">
+
+  <header class="comp-head">
+    <div>
+      <h1>Competitors</h1>
+      <p class="muted">{{ execution.name }}. Public pages are read at most every {{ limits.min_check_interval_hours }} hours, and robots.txt is always obeyed. Suggestions stay unverified until their websites are read.</p>
+    </div>
+    <div class="comp-head-actions">
+      <button type="button" class="btn btn-primary btn-sm" data-add-toggle aria-expanded="false" aria-controls="comp-add">
+        <i class="fa-solid fa-plus" aria-hidden="true"></i> Add competitor
+      </button>
+    </div>
+  </header>
+
+  <section class="card comp-add" id="comp-add" hidden>
+    <div class="comp-card-head">
+      <h2 class="h4">Add a competitor</h2>
+      <button type="button" class="btn btn-ghost btn-sm" data-add-cancel>Cancel</button>
+    </div>
+    <form method="post" action="{% url 'business:competitor_add' execution.pk %}" class="stack">
+      {% csrf_token %}
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="comp-name">Name</label>
+          <input class="form-input" id="comp-name" type="text" name="name" maxlength="120" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="comp-website">Website</label>
+          <input class="form-input" id="comp-website" type="text" name="website" maxlength="300" placeholder="example.com" required>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="comp-location">Location (optional)</label>
+          <input class="form-input" id="comp-location" type="text" name="location" maxlength="120">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="comp-days">Check every (days)</label>
+          <input class="form-input" id="comp-days" type="number" name="check_every_days" min="1" max="90" value="{{ limits.default_check_days }}">
+        </div>
+      </div>
+      <div class="actions"><button type="submit" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add competitor</button></div>
+    </form>
+  </section>
+
+  <div class="comp-layout">
+
+    <div class="comp-main">
+      <section class="card">
+        <div class="comp-card-head">
+          <h2 class="h4">Comparison</h2>
+          <span class="fine-print">{{ rows|length }} competitor{{ rows|length|pluralize }}</span>
+        </div>
+        {% if rows %}
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Competitor</th><th>Status</th><th>Prices found</th><th>Offers</th><th>Last read</th><th>Significant changes</th><th></th></tr></thead>
+              <tbody>
+                {% for row in rows %}
+                  <tr>
+                    <td><a href="{% url 'business:competitor_detail' execution.pk row.competitor.pk %}">{{ row.competitor.name }}</a><br><span class="fine-print">{{ row.competitor.website }}{% if row.competitor.source == "ai" %} &middot; suggested by AI{% endif %}</span></td>
+                    <td><span class="ui-badge ui-badge--{{ row.competitor.verification|status_class }}">{{ row.competitor.get_verification_display }}</span></td>
+                    <td>{% if row.latest %}{{ row.latest.prices|join:", "|default:"None found" }}{% else %}Not read yet{% endif %}</td>
+                    <td>{% if row.latest %}{{ row.latest.offers|length }}{% else %}-{% endif %}</td>
+                    <td>{% if row.competitor.last_checked_at %}{{ row.competitor.last_checked_at|date:"d M Y H:i" }}{% else %}Never{% endif %}</td>
+                    <td>{{ row.significant_changes }}</td>
+                    <td>
+                      <form method="post" action="{% url 'business:competitor_check' execution.pk row.competitor.pk %}" class="inline-form">
+                        {% csrf_token %}<button type="submit" class="btn btn-ghost btn-sm">Check now</button>
+                      </form>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="muted">No competitors yet. Click <strong>Add competitor</strong> above, or ask the AI for suggestions.</p>
+        {% endif %}
+      </section>
+    </div>
+
+    <aside class="comp-side">
+
+      <section class="card">
+        <h2 class="h4">Find competitors</h2>
+        <p class="fine-print">The AI suggests companies in your industry, location and audience. You check them before relying on them.</p>
+        <form method="post" action="{% url 'business:competitor_discover' execution.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-outline btn-sm"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Suggest competitors with AI</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <div class="comp-card-head">
+          <h2 class="h4">Recent changes</h2>
+        </div>
+        {% for change in changes %}
+          <div class="comp-change">
+            <strong>{{ change.competitor.name }}</strong>
+            <span>{{ change.detail }}</span>
+            <span class="fine-print">{{ change.created_at|date:"d M Y H:i" }}{% if change.significant %} &middot; significant{% endif %}</span>
+          </div>
+        {% empty %}
+          <p class="muted">No changes detected yet. The first read of each website is the baseline.</p>
+        {% endfor %}
+      </section>
+
+      <section class="card">
+        <h2 class="h4">AI competitor review</h2>
+        <p class="fine-print">Threats, opportunities and recommendations, based only on the facts read above.</p>
+        <form method="post" action="{% url 'business:competitor_analyse' execution.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-outline btn-sm"><i class="fa-solid fa-chess" aria-hidden="true"></i> Run competitor review</button>
+        </form>
+        {% if analysis %}
+          <p class="fine-print comp-review-meta">Latest review: {{ analysis.created_at|date:"d M Y H:i" }}, {{ analysis.competitor_count }} competitor(s)</p>
+          {% if analysis.threats %}
+            <h3 class="h5">Threats</h3>
+            <ul class="comp-list">{% for item in analysis.threats %}<li><strong>{{ item.title }}</strong>{% if item.competitor %} <span class="badge">{{ item.competitor }}</span>{% endif %}<p class="muted">{{ item.detail }}</p></li>{% endfor %}</ul>
+          {% endif %}
+          {% if analysis.opportunities %}
+            <h3 class="h5">Market opportunities</h3>
+            <ul class="comp-list">{% for item in analysis.opportunities %}<li><strong>{{ item.title }}</strong><p class="muted">{{ item.detail }}</p></li>{% endfor %}</ul>
+          {% endif %}
+          {% if analysis.recommendations %}
+            <h3 class="h5">Recommendations</h3>
+            <ul class="comp-list">{% for item in analysis.recommendations %}<li><strong>{{ item.title }}</strong><p class="muted">{{ item.detail }}</p></li>{% endfor %}</ul>
+          {% endif %}
+        {% endif %}
+      </section>
+
+    </aside>
+  </div>
+</section>
+
+<script>
+  (function () {
+    var panel = document.getElementById("comp-add");
+    if (!panel) return;
+    var toggle = document.querySelector("[data-add-toggle]");
+    function setOpen(open) {
+      panel.hidden = !open;
+      if (toggle) toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open) {
+        panel.scrollIntoView({ behavior: "smooth", block: "start" });
+        var first = document.getElementById("comp-name");
+        if (first) first.focus();
+      }
+    }
+    if (toggle) toggle.addEventListener("click", function () { setOpen(panel.hidden); });
+    document.querySelectorAll("[data-add-cancel]").forEach(function (b) {
+      b.addEventListener("click", function () { setOpen(false); });
+    });
+  })();
+</script>
+{% endblock %}

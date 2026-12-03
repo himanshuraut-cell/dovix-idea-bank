@@ -1,0 +1,16 @@
+{% extends "accounts/_auth_card.html" %}
+
+{% block auth_heading %}Create your account{% endblock %}
+{% block auth_intro %}<p class="muted">Save your ideas, validation reports and roadmaps in one place.</p>{% endblock %}
+
+{% block auth_body %}
+<form method="post" novalidate class="stack">
+  {% csrf_token %}
+  <div class="form-row">
+    {% for field in form %}{% if field.name == "first_name" or field.name == "last_name" %}{% include "partials/form_field.html" %}{% endif %}{% endfor %}
+  </div>
+  {% for field in form %}{% if field.name == "email" or field.name == "password1" or field.name == "password2" %}{% include "partials/form_field.html" %}{% endif %}{% endfor %}
+  <button type="submit" class="btn btn-primary btn-block">Create account</button>
+</form>
+<p class="auth-switch">Already registered? <a href="{% url 'accounts:login' %}">Log in</a></p>
+{% endblock %}

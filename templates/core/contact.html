@@ -1,0 +1,33 @@
+{% extends app_layout %}
+{% load static %}
+
+{% block content %}
+<section class="container narrow">
+  <header class="page-head">
+    <h1>Contact us</h1>
+    <p class="muted">Questions, feedback or partnership enquiries. We read every message.</p>
+  </header>
+
+  <div class="split-layout">
+    <div class="card">
+      <form method="post" novalidate class="stack">
+        {% csrf_token %}
+        {% for field in form.visible_fields %}{% include "partials/form_field.html" %}{% endfor %}
+        {{ form.website }}
+        <button type="submit" class="btn btn-primary">
+          <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Send message
+        </button>
+      </form>
+    </div>
+
+    <aside class="card card-muted">
+      <h2 class="h4">Other ways to reach us</h2>
+      <ul class="plain-list">
+        {% if website.contact_email %}<li><i class="fa-solid fa-envelope" aria-hidden="true"></i> <a href="mailto:{{ website.contact_email }}">{{ website.contact_email }}</a></li>{% endif %}
+        {% if website.contact_phone %}<li><i class="fa-solid fa-phone" aria-hidden="true"></i> {{ website.contact_phone }}</li>{% endif %}
+        {% if website.contact_address %}<li><i class="fa-solid fa-location-dot" aria-hidden="true"></i> {{ website.contact_address|linebreaksbr }}</li>{% endif %}
+      </ul>
+    </aside>
+  </div>
+</section>
+{% endblock %}

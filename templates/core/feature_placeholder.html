@@ -1,0 +1,13 @@
+{% extends app_layout %}
+
+{% block content %}
+<section class="container narrow">
+  <div class="empty-state">
+    <span class="empty-icon"><i class="fa-solid fa-hammer" aria-hidden="true"></i></span>
+    <h1>{{ feature_title }}</h1>
+    <p class="muted">{{ feature_description }}</p>
+    <p class="muted">This feature is part of the next development step and will be available here soon.</p>
+    <a class="btn btn-outline" href="{% url 'core:home' %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to home</a>
+  </div>
+</section>
+{% endblock %}

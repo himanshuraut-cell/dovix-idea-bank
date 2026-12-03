@@ -1,0 +1,43 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ page_title|default:website.seo_title }}{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}{{ meta_description|default:website.seo_description }}{% endblock %}">
+  {% if noindex %}<meta name="robots" content="noindex, nofollow">{% else %}<meta name="robots" content="index, follow">{% endif %}
+  <link rel="canonical" href="{{ canonical_url }}">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ website.site_name }}">
+  <meta property="og:title" content="{{ page_title|default:website.seo_title }}">
+  <meta property="og:description" content="{{ meta_description|default:website.seo_description }}">
+  <meta property="og:url" content="{{ canonical_url }}">
+
+  {% if website.favicon %}<link rel="icon" href="{{ website.favicon.url }}">{% else %}<link rel="icon" href="{% static 'img/dovix_logo.webp' %}" type="image/webp">{% endif %}
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" referrerpolicy="no-referrer">
+  <link rel="stylesheet" href="{% static 'css/main.css' %}">
+  <link rel="stylesheet" href="{% static 'css/ui.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="{% block body_class %}public-body{% endblock %}">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  {% include "partials/idea_loader.html" %}
+  {% block site_header %}{% include "partials/header.html" %}{% endblock %}
+
+  <main id="main-content" class="site-main">
+    {% block messages %}{% include "partials/messages.html" %}{% endblock %}
+    {% block main_content %}{% block content %}{% endblock %}{% endblock %}
+  </main>
+
+  {% block site_footer %}{% include "partials/footer.html" %}{% endblock %}
+
+  <script src="{% static 'js/main.js' %}" defer></script>
+  <script src="{% static 'js/confirm.js' %}" defer></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,67 @@
+{% extends app_layout %}
+
+{% block content %}
+<section class="container narrow">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="{% url 'business:validate' %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Validate another idea</a>
+  </nav>
+
+  <header class="page-head">
+    <h1>{{ inputs.business_name }}</h1>
+    <p class="muted">
+      <span class="badge {{ final.recommendation_style }}">{{ final.recommendation_label }}</span>
+      <span>{{ inputs.industry }} &middot; {{ inputs.country }} &middot; {{ inputs.budget }}</span>
+    </p>
+  </header>
+
+  <div class="flash flash-info" role="note">
+    <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+    <span>Preliminary AI assessment. Live market data was not checked. Figures are estimates with stated assumptions. Verify before you invest.</span>
+  </div>
+
+  {% if is_guest %}
+    <div class="flash flash-info" role="status">
+      <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+      <span>This report is kept in this browser until {{ job.expires_at|date:"d M Y, H:i" }}. <a href="{% url 'accounts:register' %}">Create a free account</a> to save it.</span>
+    </div>
+  {% endif %}
+
+  <div class="card action-card">
+    <h2 class="h4">Next steps</h2>
+    <div class="actions">
+      {% if saved %}
+        <span class="badge badge-success"><i class="fa-solid fa-check" aria-hidden="true"></i> Saved</span>
+      {% else %}
+        <form method="post" action="{% url 'business:save_validation' job.pk %}" class="inline-form">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary"><i class="fa-regular fa-bookmark" aria-hidden="true"></i> Save report</button>
+        </form>
+      {% endif %}
+      <a class="btn btn-outline" href="{% url 'business:validate' %}?refine={{ job.pk }}"><i class="fa-solid fa-pen" aria-hidden="true"></i> Refine idea</a>
+      <form method="post" action="{% url 'business:regenerate_validation' job.pk %}" class="inline-form">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-ghost"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Regenerate report</button>
+      </form>
+      <a class="btn btn-outline" href="{% url 'business:validation_roadmap' job.pk %}"><i class="fa-solid fa-route" aria-hidden="true"></i> Generate business roadmap</a>
+    </div>
+  </div>
+
+  <nav class="report-toc" aria-label="Report sections">
+    <a href="#final_assessment">Final assessment</a>
+    {% for section in sections %}<a href="#{{ section.key }}">{{ section.title }}</a>{% endfor %}
+    {% if sources %}<a href="#sources">Sources</a>{% endif %}
+  </nav>
+
+  {% include "business/partials/validation_sections.html" %}
+
+  {% if sources %}
+    <section class="card report-section" id="sources">
+      <h2 class="h4">Sources</h2>
+      <p class="fine-print">Listed by the AI. Open each one and check it before relying on it.</p>
+      <ul class="plain-bullets">
+        {% for source in sources %}<li>{% if source.url %}{{ source.title }}: <a href="{{ source.url }}" rel="nofollow noopener noreferrer" target="_blank">{{ source.url }}</a>{% else %}{{ source.title }}{% endif %}</li>{% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+</section>
+{% endblock %}

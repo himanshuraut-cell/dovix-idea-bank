@@ -1,0 +1,108 @@
+{% extends "app_base.html" %}
+
+{% block body_class %}app-body{% endblock %}
+
+{% block app_content %}
+<section class="container">
+
+  <header class="page-head">
+    <h1>Risk check</h1>
+    <p class="muted">{{ execution.name }}. The audit looks for missing requirements, weak points and risks, and shows the evidence it found. Gaps marked "requires verification" have too little evidence to treat as confirmed.</p>
+  </header>
+
+  <div class="stat-row">
+    <div class="card stat-card"><span class="muted">Total gaps</span><strong>{{ stats.total }}</strong></div>
+    <div class="card stat-card"><span class="muted">Critical</span><strong>{{ stats.critical }}</strong></div>
+    <div class="card stat-card"><span class="muted">High priority</span><strong>{{ stats.high }}</strong></div>
+    <div class="card stat-card"><span class="muted">Open</span><strong>{{ stats.open }}</strong></div>
+    <div class="card stat-card"><span class="muted">Resolved</span><strong>{{ stats.resolved }}</strong></div>
+  </div>
+
+  <section class="card action-card">
+    <div class="panel-head">
+      <h2 class="h4">Run an audit</h2>
+      <span class="muted">{% if last_audit %}Last audit {{ last_audit.finished_at|date:"d M Y, H:i" }}{% else %}No audit yet{% endif %}</span>
+    </div>
+    <div class="actions">
+      {% if busy %}
+        <span class="badge"><i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Audit running</span>
+      {% else %}
+        <form method="post" action="{% url 'business:audit_run' execution.pk %}" class="inline-form">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary"><i class="fa-solid fa-magnifying-glass-chart" aria-hidden="true"></i> Run risk check</button>
+        </form>
+      {% endif %}
+    </div>
+    {% if last_audit %}
+      <p class="fine-print">Last run found {{ last_audit.new_count }} new, updated {{ last_audit.updated_count }}, reopened {{ last_audit.reopened_count }}.</p>
+    {% endif %}
+
+    {% if schedule_enabled %}
+      <form method="post" action="{% url 'business:audit_schedule' execution.pk %}" class="audit-schedule">
+        {% csrf_token %}
+        <label class="form-label" for="frequency">Automatic audits</label>
+        <select id="frequency" name="frequency" class="form-input">
+          {% for value, label in frequencies %}
+            <option value="{{ value|default_if_none:'' }}" {% if current_frequency == value %}selected{% elif current_frequency is None and value is None %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-outline btn-sm">Save schedule</button>
+      </form>
+      <p class="fine-print">A scheduled audit runs only when the business has changed since the last one, so unchanged businesses do not use AI.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2 class="h4">Gaps</h2>
+    <form method="get" class="filter-bar" role="search">
+      <select class="form-input" name="category" aria-label="Category">
+        <option value="">All categories</option>
+        {% for c in categories %}<option value="{{ c.key }}" {% if filters.category == c.key %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+      </select>
+      <select class="form-input" name="severity" aria-label="Severity">
+        <option value="">All severities</option>
+        {% for value, label in severities %}<option value="{{ value }}" {% if filters.severity == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <select class="form-input" name="status" aria-label="Status">
+        <option value="">All statuses</option>
+        {% for value, label in statuses %}<option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="btn btn-outline btn-sm">Filter</button>
+      <a class="btn btn-ghost btn-sm" href="?">Clear</a>
+    </form>
+
+    {% for gap in gaps %}
+      <article class="gap-row">
+        <div class="gap-head">
+          <a href="{% url 'business:gap_detail' execution.pk gap.pk %}"><strong>{{ gap.title }}</strong></a>
+          <span class="badge sev-{{ gap.severity }}">{{ gap.get_severity_display }}</span>
+          <span class="badge">{{ gap.get_status_display }}</span>
+          {% if gap.needs_review %}<span class="badge badge-warning">Review: linked task completed</span>{% endif %}
+        </div>
+        <div class="fine-print">{{ gap.category.name }}{% if gap.phase_number %} &middot; Phase {{ gap.phase_number }}{% endif %}{% if gap.department %} &middot; {{ gap.department.name }}{% endif %}</div>
+        {% if gap.description %}<p class="gap-desc">{{ gap.description|truncatechars:220 }}</p>{% endif %}
+      </article>
+    {% empty %}
+      <div class="empty-state">
+        <span class="empty-icon"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i></span>
+        <p class="muted">{% if stats.total %}No gaps match these filters.{% else %}No audit has found gaps yet. Run an audit to start.{% endif %}</p>
+      </div>
+    {% endfor %}
+  </section>
+
+  {% if history %}
+    <section class="card">
+      <h2 class="h4">Audit history</h2>
+      <ul class="plain-list">
+        {% for audit in history %}
+          <li class="fine-print">
+            {{ audit.created_at|date:"d M Y, H:i" }} &middot; {{ audit.get_trigger_display|default:audit.trigger }} &middot; {{ audit.get_status_display }}
+            {% if audit.status == "succeeded" %} &middot; {{ audit.new_count }} new, {{ audit.updated_count }} updated, {{ audit.reopened_count }} reopened{% endif %}
+            {% if audit.error_message %} &middot; {{ audit.error_message }}{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+</section>
+{% endblock %}

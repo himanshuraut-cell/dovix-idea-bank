@@ -1,0 +1,44 @@
+{% extends "app_base.html" %}
+
+{% block body_class %}app-body{% endblock %}
+
+{% block app_content %}
+<section class="container">
+  <header class="page-head">
+    <h1>Notifications</h1>
+    <p class="muted">{% if unread %}{{ unread }} unread{% else %}You are all caught up.{% endif %}</p>
+  </header>
+
+  {% if unread %}
+    <form method="post" action="{% url 'core:notifications_read_all' %}" class="actions">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-outline btn-sm">Mark all as read</button>
+    </form>
+  {% endif %}
+
+  {% for note in page.object_list %}
+    <form method="post" action="{% url 'core:notification_read' note.pk %}" class="card notice {% if not note.is_read %}is-unread{% endif %}">
+      {% csrf_token %}
+      <div class="notice-head">
+        <strong>{{ note.title }}</strong>
+        <span class="fine-print">{{ note.created_at|date:"d M Y, H:i" }}</span>
+      </div>
+      {% if note.body %}<p class="muted">{{ note.body }}</p>{% endif %}
+      <button type="submit" class="btn btn-ghost btn-sm">{% if note.link %}Open{% else %}Mark read{% endif %}</button>
+    </form>
+  {% empty %}
+    <div class="card empty-state">
+      <span class="empty-icon"><i class="fa-regular fa-bell" aria-hidden="true"></i></span>
+      <p class="muted">Nothing here yet. Plans, audits, finished phases and deadlines show up here.</p>
+    </div>
+  {% endfor %}
+
+  {% if page.has_other_pages %}
+    <nav class="pager" aria-label="Pages">
+      {% if page.has_previous %}<a class="btn btn-ghost btn-sm" href="?page={{ page.previous_page_number }}">Previous</a>{% endif %}
+      <span class="muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a class="btn btn-ghost btn-sm" href="?page={{ page.next_page_number }}">Next</a>{% endif %}
+    </nav>
+  {% endif %}
+</section>
+{% endblock %}

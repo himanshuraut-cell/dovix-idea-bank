@@ -1,0 +1,54 @@
+{% extends "app_base.html" %}
+
+{% block body_class %}app-body{% endblock %}
+
+{% block app_content %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+<section class="container">
+
+  <header class="page-head">
+    <h1>Compare scenarios</h1>
+    <p class="muted">{{ execution.name }}. Up to four saved scenarios side by side.</p>
+  </header>
+
+  {% if too_few %}
+    <div class="flash flash-info"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> <span>Choose at least two saved scenarios on the <a href="{% url 'business:simulator' execution.pk %}">simulator page</a>.</span></div>
+  {% else %}
+    <section class="card">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Measure</th>{% for r in rows %}<th><a href="{% url 'business:scenario_detail' execution.pk r.scenario.pk %}">{{ r.scenario.name }}</a><br><span class="fine-print">{{ r.kind_label }}, {{ r.scenario.inputs.horizon_months }} months</span></th>{% endfor %}</tr></thead>
+          <tbody>
+            <tr><th scope="row">Total revenue</th>{% for r in rows %}<td>{{ r.summary.total_revenue|floatformat:2 }}</td>{% endfor %}</tr>
+            <tr><th scope="row">Total expenses</th>{% for r in rows %}<td>{{ r.summary.total_expenses|floatformat:2 }}</td>{% endfor %}</tr>
+            <tr><th scope="row">Net profit</th>{% for r in rows %}<td>{{ r.summary.net_profit|floatformat:2 }}</td>{% endfor %}</tr>
+            <tr><th scope="row">Break-even month</th>{% for r in rows %}<td>{% if r.summary.break_even_month %}Month {{ r.summary.break_even_month }}{% else %}Not reached{% endif %}</td>{% endfor %}</tr>
+            <tr><th scope="row">Investment recovered</th>{% for r in rows %}<td>{% if r.summary.payback_month %}Month {{ r.summary.payback_month }}{% else %}Not reached{% endif %}</td>{% endfor %}</tr>
+            <tr><th scope="row">ROI over the horizon</th>{% for r in rows %}<td>{% if r.summary.roi_pct is None %}Not available{% else %}{{ r.summary.roi_pct }}%{% endif %}</td>{% endfor %}</tr>
+            <tr><th scope="row">Lowest cash position</th>{% for r in rows %}<td>{{ r.summary.lowest_cash|floatformat:2 }}</td>{% endfor %}</tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="h4">Cumulative cash</h2>
+      <div class="chart-box"><canvas id="sim-compare" role="img" aria-label="Cumulative cash of the compared scenarios"></canvas></div>
+    </section>
+  {% endif %}
+</section>
+
+{{ chart|json_script:"sim-compare-data" }}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    var data = JSON.parse(document.getElementById("sim-compare-data").textContent);
+    var canvas = document.getElementById("sim-compare");
+    if (!canvas || typeof Chart === "undefined") { return; }
+    new Chart(canvas, {
+      type: "line",
+      data: { labels: data.labels, datasets: data.series.map(function (s) { return { label: s.label, data: s.data, tension: 0.25 }; }) },
+      options: { responsive: true, scales: { x: { title: { display: true, text: "Month" } } } }
+    });
+  });
+</script>
+{% endblock %}

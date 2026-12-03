@@ -1,0 +1,56 @@
+{% extends app_layout %}
+
+{% block content %}
+<section class="container narrow">
+  <header class="page-head">
+    <h1>Discover business ideas</h1>
+    <p class="muted">Tell us about your skills, budget and interests. We will suggest ideas that fit your profile. Generation can take up to a minute.</p>
+  </header>
+
+  <div class="card">
+    <form method="post" novalidate class="stack" data-ai-form>
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="flash flash-error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> <span>{{ form.non_field_errors|join:" " }}</span></div>
+      {% endif %}
+
+      {% for field in form %}{% if field.name not in advanced_fields %}{% include "partials/form_field.html" %}{% endif %}{% endfor %}
+
+      <details class="advanced-options">
+        <summary>Advanced options (optional)</summary>
+        <div class="stack advanced-body">
+          {% for field in form %}{% if field.name in advanced_fields %}{% include "partials/form_field.html" %}{% endif %}{% endfor %}
+        </div>
+      </details>
+
+      <p class="progress-note" data-progress hidden>
+        <i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
+        Analysing your profile and generating ideas. Please keep this page open.
+      </p>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary" data-submit>
+          <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Generate ideas
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <p class="fine-print">AI suggestions are planning ideas, not verified market research. Figures are estimates with stated assumptions.</p>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    var form = document.querySelector("[data-ai-form]");
+    if (!form) return;
+    form.addEventListener("submit", function () {
+      var button = form.querySelector("[data-submit]");
+      var note = form.querySelector("[data-progress]");
+      if (window.DIB) window.DIB.setBusy(button, true, "Generating ideas...");
+      if (note) note.hidden = false;
+    });
+  })();
+</script>
+{% endblock %}
