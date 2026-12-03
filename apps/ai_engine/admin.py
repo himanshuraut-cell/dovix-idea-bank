@@ -324,6 +324,33 @@ class AIFeatureConfigurationAdmin(admin.ModelAdmin):
     list_filter = ("is_enabled",)
     search_fields = ("name", "identifier")
     readonly_fields = ("created_at", "updated_at")
+    actions = ["enable_selected", "disable_selected"]
+
+    @admin.action(description="Enable selected features")
+    def enable_selected(self, request, queryset):
+        enabled, skipped = 0, 0
+        for feature in queryset.select_related("primary_model"):
+            if feature.primary_model_id is None:
+                skipped += 1  # a feature cannot run without a primary model
+                continue
+            if not feature.is_enabled:
+                feature.is_enabled = True
+                feature.save(update_fields=["is_enabled", "updated_at"])
+                enabled += 1
+        self.message_user(request, f"Enabled {enabled} feature(s).")
+        if skipped:
+            self.message_user(request, f"{skipped} feature(s) were not enabled because they have no primary model.",
+                              level=30)
+
+    @admin.action(description="Disable selected features")
+    def disable_selected(self, request, queryset):
+        disabled = 0
+        for feature in queryset:
+            if feature.is_enabled:
+                feature.is_enabled = False
+                feature.save(update_fields=["is_enabled", "updated_at"])
+                disabled += 1
+        self.message_user(request, f"Disabled {disabled} feature(s).")
 
     @admin.display(description="Test")
     def test_link(self, obj):
