@@ -1,10 +1,11 @@
 {% extends app_layout %}
+{% load static %}
 
 {% block content %}
 <section class="container narrow">
   <header class="page-head">
-    <h1>Validate your business idea</h1>
-    <p class="muted">Describe your idea and get a structured report: market, competitors, feasibility, risks and a clear next step. Generation can take up to a minute.</p>
+    <h1>Check your business idea</h1>
+    <p>Describe your idea. We will write a report on the market, competitors, what it takes, the risks and what to do next. This can take up to a minute.</p>
   </header>
 
   {% if notice %}
@@ -14,48 +15,78 @@
     {% endif %}
   {% endif %}
 
-  <div class="card">
-    <form method="post" novalidate class="stack" data-ai-form>
+  <div class="card wizard-card">
+    <form method="post" novalidate class="wizard" data-wizard data-ai-form>
       {% csrf_token %}
       {% if form.non_field_errors %}
         <div class="flash flash-error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> <span>{{ form.non_field_errors|join:" " }}</span></div>
       {% endif %}
 
-      {% for field in form %}{% if field.name not in advanced_fields %}{% include "partials/form_field.html" %}{% endif %}{% endfor %}
+      <ol class="wizard-progress" data-progress-steps aria-label="Steps"></ol>
 
-      <details class="advanced-options" {% if form.errors and form.errors|length %}open{% endif %}>
-        <summary>Advanced options (optional)</summary>
-        <div class="stack advanced-body">
-          {% for field in form %}{% if field.name in advanced_fields %}{% include "partials/form_field.html" %}{% endif %}{% endfor %}
+      <fieldset class="wizard-step" data-step-title="Your business">
+        <legend class="wizard-step-title">Your business</legend>
+        {% include "partials/form_field.html" with field=form.business_name %}
+        {% include "partials/form_field.html" with field=form.business_description %}
+        <div class="form-row">
+          {% include "partials/form_field.html" with field=form.industry %}
+          {% include "partials/form_field.html" with field=form.business_type %}
         </div>
-      </details>
+      </fieldset>
+
+      <fieldset class="wizard-step" data-step-title="Market and resources">
+        <legend class="wizard-step-title">Market and resources</legend>
+        {% include "partials/form_field.html" with field=form.target_customers %}
+        <div class="form-row">
+          {% include "partials/form_field.html" with field=form.country %}
+          {% include "partials/form_field.html" with field=form.state %}
+        </div>
+        <div class="form-row">
+          {% include "partials/form_field.html" with field=form.city %}
+          {% include "partials/form_field.html" with field=form.team_size %}
+        </div>
+        {% include "partials/choice_cards.html" with field=form.budget %}
+        {% include "partials/form_field.html" with field=form.additional_info %}
+      </fieldset>
+
+      <section class="wizard-review" data-review hidden>
+        <h2 class="wizard-step-title">Check your answers</h2>
+        <p class="ui-secondary">You can change any answer before you check the idea.</p>
+        <div data-review-list></div>
+      </section>
 
       <p class="progress-note" data-progress hidden>
         <i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
-        Analysing market, competitors, risks and feasibility. Please keep this page open.
+        Writing your report. Please keep this page open.
       </p>
 
-      <div class="actions">
+      <div class="wizard-nav">
+        <button type="button" class="btn btn-outline" data-back>Back</button>
+        <span class="wizard-nav-spacer"></span>
+        <button type="button" class="btn btn-primary" data-next>Continue</button>
         <button type="submit" class="btn btn-primary" data-submit>
-          <i class="fa-solid fa-clipboard-check" aria-hidden="true"></i> Generate validation report
+          <i class="fa-solid fa-clipboard-check" aria-hidden="true"></i> Write report
         </button>
       </div>
     </form>
   </div>
 
-  <p class="fine-print">The report is a preliminary AI assessment. It does not check live market data. Verify figures before you invest.</p>
+  <p class="fine-print">The report is a first look made by AI. It does not check live market data. Check the facts before you invest.</p>
 </section>
 {% endblock %}
 
 {% block extra_js %}
+<script src="{% static 'js/wizard.js' %}" defer></script>
 <script>
   (function () {
     var form = document.querySelector("[data-ai-form]");
     if (!form) return;
-    form.addEventListener("submit", function () {
+    form.addEventListener("submit", function (event) {
+      if (form.dataset.busy === "1") { event.preventDefault(); return; }
+      form.dataset.busy = "1";
       var button = form.querySelector("[data-submit]");
       var note = form.querySelector("[data-progress]");
-      if (window.DIB) window.DIB.setBusy(button, true, "Generating report...");
+      if (window.DIB) window.DIB.setBusy(button, true, "Writing report...");
       if (note) note.hidden = false;
     });
   })();

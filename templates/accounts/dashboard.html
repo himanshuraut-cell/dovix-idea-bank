@@ -1,177 +1,189 @@
 {% extends "app_base.html" %}
+{% load ui_format %}
 
 {% block body_class %}app-body dash-body{% endblock %}
 
 {% block app_content %}
-  <div class="dash-main">
-    <header class="dash-welcome">
-      <h1>Welcome back, {{ user.display_name }} <span aria-hidden="true">&#x1F44B;</span></h1>
-      <p class="muted">Plan, build and grow your business with AI-powered guidance.</p>
-    </header>
+<div class="container">
+<div class="dash">
 
-    <div class="dash-actions" role="navigation" aria-label="Start something new">
-      <a class="dash-action" href="{% url 'business:discover' %}">
-        <span class="dash-action-icon"><i class="fa-regular fa-lightbulb" aria-hidden="true"></i></span>
-        <strong>Find Business Ideas</strong>
-        <i class="fa-solid fa-arrow-right dash-action-arrow" aria-hidden="true"></i>
-      </a>
-      <a class="dash-action" href="{% url 'business:validate' %}?blank=1">
-        <span class="dash-action-icon"><i class="fa-solid fa-plus" aria-hidden="true"></i></span>
-        <strong>Create New Business</strong>
-        <i class="fa-solid fa-arrow-right dash-action-arrow" aria-hidden="true"></i>
-      </a>
-      <a class="dash-action" href="{% url 'business:validate' %}">
-        <span class="dash-action-icon"><i class="fa-regular fa-file-lines" aria-hidden="true"></i></span>
-        <strong>Validate Idea</strong>
-        <i class="fa-solid fa-arrow-right dash-action-arrow" aria-hidden="true"></i>
-      </a>
-      <a class="dash-action" href="{% url 'business:roadmap_form' %}">
-        <span class="dash-action-icon"><i class="fa-solid fa-route" aria-hidden="true"></i></span>
-        <strong>Generate Roadmap</strong>
-        <i class="fa-solid fa-arrow-right dash-action-arrow" aria-hidden="true"></i>
-      </a>
+  <header class="dash-head">
+    <div>
+      <h1>Hi, {{ user.get_short_name }}</h1>
+      <p class="muted">Here is where your businesses stand today.</p>
     </div>
+    <a class="btn btn-primary" href="{% url 'business:validate' %}?blank=1"><i class="fa-solid fa-plus" aria-hidden="true"></i> Create New Business</a>
+  </header>
 
-    <section class="dash-section" aria-labelledby="my-businesses-heading">
-      <div class="dash-section-head">
-        <h2 id="my-businesses-heading">My Businesses</h2>
-        <a href="{% url 'business:saved_roadmaps' %}">View All <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+  <section class="dash-stats" aria-label="Summary">
+    <div class="card dash-stat">
+      <span class="ui-label">Active businesses</span>
+      <strong class="dash-stat-value">{{ counts.active_businesses }}</strong>
+    </div>
+    <div class="card dash-stat">
+      <span class="ui-label">Plan ready</span>
+      <strong class="dash-stat-value">{{ readiness }}%</strong>
+      <div class="dash-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ readiness }}" aria-label="Plan ready"><span style="width: {{ readiness }}%"></span></div>
+    </div>
+    <div class="card dash-stat">
+      <span class="ui-label">Pending tasks</span>
+      <strong class="dash-stat-value">{{ counts.pending_tasks }}</strong>
+    </div>
+    <div class="card dash-stat">
+      <span class="ui-label">Saved ideas</span>
+      <strong class="dash-stat-value">{{ counts.ideas }}</strong>
+    </div>
+    <div class="card dash-stat">
+      <span class="ui-label">Validation reports</span>
+      <strong class="dash-stat-value">{{ counts.validations }}</strong>
+    </div>
+  </section>
+
+  <section class="dash-quick" aria-label="Start something new">
+    <a class="card dash-quick-card" href="{% url 'business:discover' %}">
+      <span class="dash-quick-icon"><i class="fa-regular fa-lightbulb" aria-hidden="true"></i></span>
+      <div><strong>Find ideas</strong><span class="ui-secondary">Get ideas that fit your skills and budget.</span></div>
+      <i class="fa-solid fa-arrow-right dash-quick-arrow" aria-hidden="true"></i>
+    </a>
+    <a class="card dash-quick-card" href="{% url 'business:validate' %}">
+      <span class="dash-quick-icon"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i></span>
+      <div><strong>Check an idea</strong><span class="ui-secondary">See the risks before you spend money.</span></div>
+      <i class="fa-solid fa-arrow-right dash-quick-arrow" aria-hidden="true"></i>
+    </a>
+    <a class="card dash-quick-card" href="{% url 'business:roadmap_form' %}">
+      <span class="dash-quick-icon"><i class="fa-solid fa-route" aria-hidden="true"></i></span>
+      <div><strong>Make a roadmap</strong><span class="ui-secondary">Get a step-by-step plan in five phases.</span></div>
+      <i class="fa-solid fa-arrow-right dash-quick-arrow" aria-hidden="true"></i>
+    </a>
+  </section>
+
+  <div class="dash-grid">
+
+    <section class="card dash-panel" aria-labelledby="my-businesses-heading">
+      <div class="card-head">
+        <h2 id="my-businesses-heading" class="h4">My businesses</h2>
+        <a href="{% url 'business:my_businesses' %}">View all</a>
       </div>
       {% for item in businesses %}
-        <div class="dash-business card">
-          <span class="dash-business-icon" aria-hidden="true"><i class="fa-solid fa-rocket"></i></span>
+        <div class="dash-business">
           <div class="dash-business-info">
             <strong>{{ item.roadmap.title }}</strong>
-            <span class="muted">{{ item.roadmap.get_status_display }} &middot; Created on {{ item.roadmap.created_at|date:"d M Y" }}</span>
+            <span class="ui-secondary">{{ item.roadmap.get_status_display }} &middot; Created {{ item.roadmap.created_at|date:"d M Y" }}</span>
           </div>
           <div class="dash-business-progress">
-            <div class="dash-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ item.percent }}" aria-label="Progress for {{ item.roadmap.title }}">
-              <span style="width: {{ item.percent }}%"></span>
-            </div>
-            <span class="dash-percent">{{ item.percent }}%</span>
+            <div class="dash-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ item.percent }}" aria-label="Plan ready for {{ item.roadmap.title }}"><span style="width: {{ item.percent }}%"></span></div>
+            <span class="ui-secondary">Plan ready {{ item.percent }}%</span>
           </div>
           <div class="dash-business-actions">
-            <a class="btn btn-outline btn-sm" href="{% url 'business:roadmap_detail' item.roadmap.pk %}">View <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+            <a class="btn btn-outline btn-sm" href="{% url 'business:roadmap_detail' item.roadmap.pk %}">Open</a>
             {% include "business/partials/manage_item.html" with kind="roadmap" item=item.roadmap %}
           </div>
         </div>
       {% empty %}
-        <div class="card dash-empty">
-          <p class="muted">No businesses yet. Generate a roadmap to start tracking progress.</p>
-          <a class="btn btn-primary btn-sm" href="{% url 'business:roadmap_form' %}">Generate a roadmap</a>
+        <div class="dash-empty">
+          <span class="dash-empty-icon"><i class="fa-solid fa-briefcase" aria-hidden="true"></i></span>
+          <h3 class="h4">No business yet</h3>
+          <p class="muted">Start in three easy steps:</p>
+          <ol class="dash-steps">
+            <li>Find an idea you like.</li>
+            <li>Check it for risks.</li>
+            <li>Make a plan.</li>
+          </ol>
+          <a class="btn btn-primary" href="{% url 'business:discover' %}">Find an idea</a>
         </div>
       {% endfor %}
     </section>
 
-    {% if latest_roadmap %}
-    <section class="dash-section" aria-labelledby="roadmap-heading">
-      <h2 id="roadmap-heading">Business Roadmap (5 Phases)</h2>
-      <ol class="dash-stepper">
-        {% for step in roadmap_steps %}
-          <li class="dash-step dash-step-{{ step.state }}{% if step.failed %} is-failed{% endif %}">
-            <div class="dash-step-top">
+    <section class="card dash-panel" aria-labelledby="roadmap-heading">
+      <div class="card-head">
+        <div>
+          <h2 id="roadmap-heading" class="h4">Plan progress</h2>
+          <p class="ui-secondary">How far the plan is built. Your tasks are tracked in the workspace.</p>
+        </div>
+      </div>
+      {% if latest_roadmap %}
+        <ol class="dash-stepper">
+          {% for step in roadmap_steps %}
+            <li class="dash-step dash-step-{{ step.state }}{% if step.failed %} is-failed{% endif %}">
               <span class="dash-step-marker" aria-hidden="true">
-                {% if step.state == "done" %}<i class="fa-solid fa-check"></i>{% elif step.state == "current" %}<i class="fa-solid fa-play"></i>{% endif %}
+                {% if step.state == "done" %}<i class="fa-solid fa-check"></i>{% elif step.failed %}<i class="fa-solid fa-triangle-exclamation"></i>{% endif %}
               </span>
-              <div>
-                <span class="dash-step-label">Phase {{ step.number }}</span>
-                <strong class="dash-step-name">{{ step.name }}</strong>
+              <div class="dash-step-body">
+                <span class="ui-label">Phase {{ step.number }}</span>
+                <strong>{{ step.name }}</strong>
               </div>
-            </div>
-            <div class="dash-step-progress">
-              <span class="dash-step-percent">{% if step.failed %}Needs attention{% else %}{{ step.percent }}%{% endif %}</span>
-              <div class="dash-bar" aria-hidden="true"><span style="width: {{ step.percent }}%"></span></div>
-            </div>
-          </li>
-        {% endfor %}
-      </ol>
-      <p class="fine-print dash-roadmap-link">Latest roadmap: <a href="{% url 'business:roadmap_detail' latest_roadmap.pk %}">{{ latest_roadmap.title }}</a></p>
+              <span class="ui-secondary">{% if step.failed %}Needs attention{% else %}{{ step.percent }}%{% endif %}</span>
+            </li>
+          {% endfor %}
+        </ol>
+        <p class="ui-secondary dash-roadmap-link">Latest plan: <a href="{% url 'business:roadmap_detail' latest_roadmap.pk %}">{{ latest_roadmap.title }}</a></p>
+      {% else %}
+        <p class="muted">Your plan will show here once you make a roadmap.</p>
+        <a class="btn btn-outline btn-sm" href="{% url 'business:roadmap_form' %}">Make a roadmap</a>
+      {% endif %}
     </section>
-    {% endif %}
 
-    <div class="dash-stats">
-      <div class="card dash-stat">
-        <span class="dash-ring" style="--p: {{ readiness }}" aria-hidden="true"><span>{{ readiness }}%</span></span>
-        <div>
-          <strong>Business Readiness</strong>
-          <span class="muted">Overall progress across 5 phases</span>
-        </div>
-      </div>
-      <div class="card dash-stat">
-        <span class="dash-stat-icon" aria-hidden="true"><i class="fa-solid fa-file-lines"></i></span>
-        <div>
-          <strong>Validation Reports</strong>
-          <span class="muted">Saved reports</span>
-        </div>
-        <span class="dash-stat-value">{{ counts.validations }}</span>
-      </div>
-      <div class="card dash-stat">
-        <span class="dash-stat-icon" aria-hidden="true"><i class="fa-regular fa-lightbulb"></i></span>
-        <div>
-          <strong>Saved Ideas</strong>
-          <span class="muted">Ideas you kept</span>
-        </div>
-        <span class="dash-stat-value">{{ counts.ideas }}</span>
-      </div>
-    </div>
-
-    <section class="dash-section" aria-labelledby="saved-heading">
-      <h2 id="saved-heading">Saved items</h2>
-      <div class="dashboard-grid">
-        <section class="card dash-panel">
-          <div class="panel-head">
-            <h3 class="h4">Saved ideas</h3>
-            <a href="{% url 'business:saved_ideas' %}">View all</a>
-          </div>
-          {% for idea in ideas %}
-            <div class="dash-row">
-              <div>
-                <a href="{% url 'business:saved_idea_detail' idea.pk %}">{{ idea.title }}</a>
-                <span class="fine-print">{{ idea.created_at|date:"d M Y" }}</span>
-              </div>
-              {% include "business/partials/manage_item.html" with kind="idea" item=idea %}
-            </div>
-          {% empty %}
-            <p class="muted">No saved ideas yet. <a href="{% url 'business:discover' %}">Discover ideas</a></p>
-          {% endfor %}
-        </section>
-
-        <section class="card dash-panel">
-          <div class="panel-head">
-            <h3 class="h4">Validation reports</h3>
-            <a href="{% url 'business:saved_validations' %}">View all</a>
-          </div>
-          {% for report in validations %}
-            <div class="dash-row">
-              <div>
-                <a href="{% url 'business:saved_validation_detail' report.pk %}">{{ report.title }}</a>
-                <span class="fine-print">{{ report.created_at|date:"d M Y" }}</span>
-              </div>
-              {% include "business/partials/manage_item.html" with kind="validation" item=report %}
-            </div>
-          {% empty %}
-            <p class="muted">No saved reports yet. <a href="{% url 'business:validate' %}">Validate an idea</a></p>
-          {% endfor %}
-        </section>
-
-        <section class="card dash-panel">
-          <div class="panel-head">
-            <h3 class="h4">Recent AI generations</h3>
-          </div>
-          {% for item in generations %}
-            <div class="dash-row">
-              <div>
-                {% if item.link %}<a href="{{ item.link }}">{{ item.feature }}</a>{% else %}{{ item.feature }}{% endif %}
-                <span class="fine-print">{{ item.created_at|date:"d M Y, H:i" }}</span>
-                {% if item.reason %}<p class="fine-print" style="margin: 4px 0 0; color: var(--bad-text);"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> Reason: {{ item.reason }}</p>{% endif %}
-              </div>
-              <span class="badge {% if item.status_key == 'succeeded' %}badge-success{% elif item.status_key == 'failed' %}badge-warning{% endif %}">{{ item.status }}</span>
-            </div>
-          {% empty %}
-            <p class="muted">Nothing generated yet.</p>
-          {% endfor %}
-        </section>
-      </div>
-    </section>
   </div>
+
+  <div class="dash-grid dash-grid-3">
+
+    <section class="card dash-panel" aria-labelledby="saved-ideas-heading">
+      <div class="card-head">
+        <h2 id="saved-ideas-heading" class="h4">Saved ideas</h2>
+        <a href="{% url 'business:saved_ideas' %}">View all</a>
+      </div>
+      {% for idea in ideas %}
+        <div class="dash-row">
+          <div>
+            <a href="{% url 'business:saved_idea_detail' idea.pk %}">{{ idea.title }}</a>
+            <span class="ui-secondary">{{ idea.created_at|date:"d M Y" }}</span>
+          </div>
+          {% include "business/partials/manage_item.html" with kind="idea" item=idea %}
+        </div>
+      {% empty %}
+        <p class="muted">No saved ideas yet.</p>
+        <a class="btn btn-outline btn-sm" href="{% url 'business:discover' %}">Find ideas</a>
+      {% endfor %}
+    </section>
+
+    <section class="card dash-panel" aria-labelledby="reports-heading">
+      <div class="card-head">
+        <h2 id="reports-heading" class="h4">Validation reports</h2>
+        <a href="{% url 'business:saved_validations' %}">View all</a>
+      </div>
+      {% for report in validations %}
+        <div class="dash-row">
+          <div>
+            <a href="{% url 'business:saved_validation_detail' report.pk %}">{{ report.title }}</a>
+            <span class="ui-secondary">{{ report.created_at|date:"d M Y" }}</span>
+          </div>
+          {% include "business/partials/manage_item.html" with kind="validation" item=report %}
+        </div>
+      {% empty %}
+        <p class="muted">No reports yet.</p>
+        <a class="btn btn-outline btn-sm" href="{% url 'business:validate' %}">Check an idea</a>
+      {% endfor %}
+    </section>
+
+    <section class="card dash-panel" aria-labelledby="activity-heading">
+      <div class="card-head">
+        <h2 id="activity-heading" class="h4">Recent AI work</h2>
+      </div>
+      {% for item in generations %}
+        <div class="dash-row">
+          <div>
+            {% if item.link %}<a href="{{ item.link }}">{{ item.feature }}</a>{% else %}{{ item.feature }}{% endif %}
+            <span class="ui-secondary">{{ item.created_at|date:"d M Y, H:i" }}</span>
+            {% if item.reason %}<p class="ui-secondary dash-reason"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> {{ item.reason }}</p>{% endif %}
+          </div>
+          <span class="ui-badge ui-badge--{{ item.status_key|status_class }}">{{ item.status }}</span>
+        </div>
+      {% empty %}
+        <p class="muted">Nothing yet. AI work will show up here.</p>
+      {% endfor %}
+    </section>
+
+  </div>
+</div>
+</div>
 {% endblock %}

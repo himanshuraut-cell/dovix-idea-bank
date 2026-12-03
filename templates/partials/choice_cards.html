@@ -1,0 +1,13 @@
+<div class="form-group{% if field.errors %} has-error{% endif %}">
+  <p class="form-label" id="label-{{ field.html_name }}">{{ field.label }}{% if field.field.required %}<span class="required" aria-hidden="true">*</span>{% endif %}</p>
+  <div class="choice-group" role="radiogroup" aria-labelledby="label-{{ field.html_name }}" data-label="{{ field.label }}">
+    {% for option in field %}{% if option.data.value %}
+      <label class="choice-card{% if option.data.selected %} is-selected{% endif %}">
+        <input type="radio" name="{{ option.data.name }}" value="{{ option.data.value }}"{% if option.data.selected %} checked{% endif %}{% if field.field.required and forloop.first %} required{% endif %}>
+        <span>{{ option.data.label }}</span>
+      </label>
+    {% endif %}{% endfor %}
+  </div>
+  {% if field.help_text %}<p class="form-help">{{ field.help_text }}</p>{% endif %}
+  {% for error in field.errors %}<p class="form-error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> {{ error }}</p>{% endfor %}
+</div>

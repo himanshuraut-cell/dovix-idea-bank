@@ -10,9 +10,9 @@
   </header>
 
   {% if unread %}
-    <form method="post" action="{% url 'core:notifications_read_all' %}" class="actions">
+    <form method="post" action="{% url 'core:notifications_read_all' %}" class="actions notify-actions">
       {% csrf_token %}
-      <button type="submit" class="btn btn-outline btn-sm">Mark all as read</button>
+      <button type="submit" class="btn btn-outline btn-sm">Mark all read</button>
     </form>
   {% endif %}
 
@@ -29,7 +29,7 @@
   {% empty %}
     <div class="card empty-state">
       <span class="empty-icon"><i class="fa-regular fa-bell" aria-hidden="true"></i></span>
-      <p class="muted">Nothing here yet. Plans, audits, finished phases and deadlines show up here.</p>
+      <p class="muted">No notices yet. Plans, checks, finished parts and due dates will show here.</p>
     </div>
   {% endfor %}
 

@@ -98,7 +98,7 @@ class PageLayoutTests(SidebarTests):
         response = self.client.get(reverse("business:discover"))
         self.assertNotContains(response, "app-sidebar")
         self.assertContains(response, "site-header")
-        self.assertContains(response, "Discover business ideas")
+        self.assertContains(response, "Find business ideas")
 
     def test_landing_page_keeps_public_layout_when_signed_in(self):
         response = self.client.get(reverse("core:home"))

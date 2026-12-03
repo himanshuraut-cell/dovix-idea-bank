@@ -8,11 +8,11 @@
 
   <header class="page-head">
     <h1>Profit forecast</h1>
-    <p class="muted">{{ execution.name }}. Enter your assumptions to see three scenarios. Nothing here changes your recorded finances.</p>
+    <p class="muted">{{ execution.name }}. Enter your numbers to see three possible outcomes. This does not change your real money records.</p>
   </header>
 
   <section class="card action-card">
-    <h2 class="h4">Assumptions</h2>
+    <h2 class="h4">Your numbers</h2>
     <form method="get" action="{% url 'business:simulator' execution.pk %}" class="stack">
       <div class="form-row">
         {% for field in form %}{% if field.name == "investment" or field.name == "price" or field.name == "customers" %}{% include "partials/form_field.html" %}{% endif %}{% endfor %}
@@ -20,25 +20,25 @@
       <div class="form-row">
         {% for field in form %}{% if field.name == "monthly_growth_pct" or field.name == "variable_cost" or field.name == "fixed_expenses" or field.name == "horizon_months" %}{% include "partials/form_field.html" %}{% endif %}{% endfor %}
       </div>
-      <div class="actions"><button type="submit" class="btn btn-primary"><i class="fa-solid fa-calculator" aria-hidden="true"></i> Calculate</button></div>
+      <div class="actions"><button type="submit" class="btn btn-primary"><i class="fa-solid fa-calculator" aria-hidden="true"></i> Show results</button></div>
     </form>
   </section>
 
   {% if results %}
     <section class="card">
-      <h2 class="h4">Three scenarios</h2>
+      <h2 class="h4">Three possible outcomes</h2>
       <div class="table-wrap">
         <table class="data-table">
           <thead><tr><th>Measure</th>{% for r in results %}<th>{{ r.label }}</th>{% endfor %}</tr></thead>
           <tbody>
-            <tr><th scope="row">Total revenue</th>{% for r in results %}<td>{{ r.summary.total_revenue|floatformat:2 }}</td>{% endfor %}</tr>
-            <tr><th scope="row">Total expenses</th>{% for r in results %}<td>{{ r.summary.total_expenses|floatformat:2 }}</td>{% endfor %}</tr>
-            <tr><th scope="row">Net profit</th>{% for r in results %}<td>{{ r.summary.net_profit|floatformat:2 }}</td>{% endfor %}</tr>
+            <tr><th scope="row">Total sales</th>{% for r in results %}<td>{{ r.summary.total_revenue|floatformat:2 }}</td>{% endfor %}</tr>
+            <tr><th scope="row">Total costs</th>{% for r in results %}<td>{{ r.summary.total_expenses|floatformat:2 }}</td>{% endfor %}</tr>
+            <tr><th scope="row">Profit</th>{% for r in results %}<td>{{ r.summary.net_profit|floatformat:2 }}</td>{% endfor %}</tr>
             <tr><th scope="row">Break-even month</th>{% for r in results %}<td>{% if r.summary.break_even_month %}Month {{ r.summary.break_even_month }}{% else %}Not reached{% endif %}</td>{% endfor %}</tr>
-            <tr><th scope="row">Investment recovered</th>{% for r in results %}<td>{% if r.summary.payback_month %}Month {{ r.summary.payback_month }}{% else %}Not reached{% endif %}</td>{% endfor %}</tr>
-            <tr><th scope="row">Break-even customers per month</th>{% for r in results %}<td>{% if r.summary.break_even_customers is None %}Not available{% else %}{{ r.summary.break_even_customers }}{% endif %}</td>{% endfor %}</tr>
-            <tr><th scope="row">ROI over the horizon</th>{% for r in results %}<td>{% if r.summary.roi_pct is None %}Not available{% else %}{{ r.summary.roi_pct }}%{% endif %}</td>{% endfor %}</tr>
-            <tr><th scope="row">Lowest cash position</th>{% for r in results %}<td>{{ r.summary.lowest_cash|floatformat:2 }}</td>{% endfor %}</tr>
+            <tr><th scope="row">Money back in</th>{% for r in results %}<td>{% if r.summary.payback_month %}Month {{ r.summary.payback_month }}{% else %}Not reached{% endif %}</td>{% endfor %}</tr>
+            <tr><th scope="row">Customers needed each month</th>{% for r in results %}<td>{% if r.summary.break_even_customers is None %}Not available{% else %}{{ r.summary.break_even_customers }}{% endif %}</td>{% endfor %}</tr>
+            <tr><th scope="row">Return on money put in</th>{% for r in results %}<td>{% if r.summary.roi_pct is None %}Not available{% else %}{{ r.summary.roi_pct }}%{% endif %}</td>{% endfor %}</tr>
+            <tr><th scope="row">Lowest cash point</th>{% for r in results %}<td>{{ r.summary.lowest_cash|floatformat:2 }}</td>{% endfor %}</tr>
             <tr><th scope="row">Cash at the end</th>{% for r in results %}<td>{{ r.summary.final_cash|floatformat:2 }}</td>{% endfor %}</tr>
           </tbody>
         </table>
@@ -47,13 +47,13 @@
     </section>
 
     <section class="card">
-      <h2 class="h4">Cumulative cash by scenario</h2>
+      <h2 class="h4">Cash over time</h2>
       <div class="chart-box"><canvas id="sim-cumulative" role="img" aria-label="Cumulative cash by scenario"></canvas></div>
     </section>
 
     <section class="card">
       <div class="panel-head">
-        <h2 class="h4">Monthly projection: {{ chart.monthly.label }}</h2>
+        <h2 class="h4">Month by month: {{ chart.monthly.label }}</h2>
         <nav class="actions" aria-label="Scenario to show monthly">
           {% for value, label in kinds %}<a class="btn btn-ghost btn-sm{% if value == view_kind %} is-active{% endif %}" href="?{{ query }}&amp;view={{ value }}">{{ label }}</a>{% endfor %}
         </nav>
@@ -72,8 +72,8 @@
     </section>
 
     <section class="card action-card">
-      <h2 class="h4">Save this scenario</h2>
-      <p class="muted">Saved scenarios can be compared and reviewed for AI recommendations.</p>
+      <h2 class="h4">Save this plan</h2>
+      <p class="muted">Saved plans can be compared later, and AI can suggest changes.</p>
       <form method="post" action="{% url 'business:scenario_save' execution.pk %}" class="stack">
         {% csrf_token %}
         {% for field in form %}<input type="hidden" name="{{ field.html_name }}" value="{{ field.value|default_if_none:'' }}">{% endfor %}
@@ -89,13 +89,13 @@
             </select>
           </div>
         </div>
-        <div class="actions"><button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save scenario</button></div>
+        <div class="actions"><button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save plan</button></div>
       </form>
     </section>
   {% endif %}
 
   <section class="card">
-    <h2 class="h4">Saved scenarios</h2>
+    <h2 class="h4">Saved plans</h2>
     {% if scenarios %}
       <form method="get" action="{% url 'business:scenario_compare' execution.pk %}">
         <ul class="plain-list">
@@ -107,10 +107,10 @@
             </li>
           {% endfor %}
         </ul>
-        <button type="submit" class="btn btn-outline btn-sm">Compare selected</button>
+        <button type="submit" class="btn btn-outline btn-sm">Compare</button>
       </form>
     {% else %}
-      <p class="muted">No saved scenarios yet.</p>
+      <p class="muted">No saved plans yet.</p>
     {% endif %}
   </section>
 </section>
@@ -134,9 +134,9 @@
         new Chart(monthly, {
           type: "bar",
           data: { labels: data.labels, datasets: [
-            { label: "Revenue", data: data.monthly.revenue, backgroundColor: "rgba(0, 87, 230, 0.5)" },
-            { label: "Expenses", data: data.monthly.expenses, backgroundColor: "rgba(130, 125, 118, 0.6)" },
-            { label: "Profit", data: data.monthly.profit, type: "line", borderColor: "#059669", tension: 0.25 }
+            { label: "Sales", data: data.monthly.revenue, backgroundColor: "rgba(52, 62, 70, 0.55)" },
+            { label: "Costs", data: data.monthly.expenses, backgroundColor: "rgba(169, 176, 181, 0.7)" },
+            { label: "Profit", data: data.monthly.profit, type: "line", borderColor: "#15803D", tension: 0.25 }
           ] },
           options: { responsive: true, scales: { x: { title: { display: true, text: "Month" } } } }
         });

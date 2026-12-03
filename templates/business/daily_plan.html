@@ -1,68 +1,65 @@
 {% extends "app_base.html" %}
+{% load ui_format %}
 
 {% block body_class %}app-body{% endblock %}
 
 {% block app_content %}
 <section class="container task-page">
 
-  <header class="card task-head">
-    <div class="task-head-main">
+  <header class="page-head plan-head">
+    <div>
       <h1>Today's plan</h1>
-      <div class="task-badges">
-        <span class="badge">{{ execution.name }}</span>
-        <span class="badge">{{ today|date:"l, d M Y" }}</span>
-        {% if plan %}<span class="badge">{{ plan.get_status_display }}</span>{% endif %}
-      </div>
+      <p>{{ execution.name }} &middot; {{ today|date:"l, d M Y" }}</p>
     </div>
     <form method="post" action="{% url 'business:daily_plan_generate' execution.pk %}" class="plan-refresh">
       {% csrf_token %}
-      <button type="submit" class="btn btn-primary btn-sm" {% if refreshes_left == 0 %}disabled{% endif %}>
-        <i class="fa-solid fa-rotate" aria-hidden="true"></i> {% if plan %}Refresh plan{% else %}Generate today's plan{% endif %}
+      <button type="submit" class="btn btn-primary" {% if refreshes_left == 0 %}disabled{% endif %}>
+        <i class="fa-solid fa-rotate" aria-hidden="true"></i> {% if plan %}Make a new plan{% else %}Make today's plan{% endif %}
       </button>
-      <span class="fine-print">{{ refreshes_left }} refresh{{ refreshes_left|pluralize }} left today</span>
+      <span class="ui-secondary">{{ refreshes_left }} left today</span>
     </form>
   </header>
 
   <div class="task-layout">
     <div class="task-col-main">
 
-      <div class="card">
-        <h2 class="h4">Focus</h2>
+      <section class="card">
+        <h2 class="h4">Main focus</h2>
         {% if plan and plan.status == "ready" %}
           <p class="plan-focus">{{ plan.focus }}</p>
-          <p class="fine-print">About {{ estimated_total }} minutes of work left today{% if plan.available_minutes %} of {{ plan.available_minutes }} available{% endif %}. This plan picks from your open tasks and does not change them until you act.</p>
+          <p class="ui-secondary">About {{ estimated_total }} minutes of work{% if plan.available_minutes %} out of {{ plan.available_minutes }} you have{% endif %}. Your tasks don't change until you act.</p>
           {% for alert in plan.alert_list %}<div class="flash flash-info"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> <span>{{ alert }}</span></div>{% endfor %}
         {% elif plan and plan.status == "failed" %}
-          <div class="flash flash-error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> <span>{{ plan.error_message|default:"The plan could not be created." }}</span></div>
+          <div class="flash flash-error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> <span>{{ plan.error_message|default:"We could not make the plan. Try again." }}</span></div>
         {% elif plan %}
-          <p class="muted"><i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Creating today's plan. This page updates when you refresh it.</p>
+          <p class="muted"><i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Making your plan. This page updates when it is ready.</p>
         {% else %}
-          <p class="muted">No plan for today yet.{% if auto_enabled and prefs.auto_generation_enabled %} One is created automatically at {{ prefs.generation_time|time:"H:i" }}.{% endif %}</p>
+          <p class="muted">No plan for today yet.{% if auto_enabled and prefs.auto_generation_enabled %} We make one for you at {{ prefs.generation_time|time:"H:i" }}.{% endif %}</p>
         {% endif %}
-      </div>
+      </section>
 
       {% if active_items %}
-        <div class="card">
-          <h2 class="h4">Actions for today</h2>
+        <section class="card">
+          <h2 class="h4">Things to do today</h2>
           <ol class="plan-list">
             {% for item in active_items %}
               <li class="plan-item">
                 <div class="plan-item-head">
                   <strong>{{ item.title }}</strong>
-                  <span class="badge priority-{{ item.priority }}">{{ item.get_priority_display|default:item.priority|capfirst }}</span>
-                  <span class="badge">{{ item.estimated_minutes }} min</span>
+                  <span class="ui-badge ui-badge--{{ item.priority|status_class }}">{{ item.get_priority_display|default:item.priority|capfirst }}</span>
+                  <span class="ui-badge ui-badge--neutral">About {{ item.estimated_minutes }} min</span>
                 </div>
                 {% if item.reason %}<p class="plan-reason">{{ item.reason }}</p>{% endif %}
-                {% if item.expected_impact %}<p class="fine-print">Expected impact: {{ item.expected_impact }}</p>{% endif %}
-                <div class="fine-print">{% if item.department_name %}{{ item.department_name }}{% endif %}{% if item.phase_number %} &middot; Phase {{ item.phase_number }}{% endif %}{% if item.task %} &middot; <a href="{% url 'business:task_detail' execution.pk item.task.pk %}">open task</a>{% endif %}</div>
+                {% if item.expected_impact %}<p class="ui-secondary">Why it helps: {{ item.expected_impact }}</p>{% endif %}
+                <div class="ui-secondary">{% if item.department_name %}{{ item.department_name }}{% endif %}{% if item.phase_number %} &middot; Phase {{ item.phase_number }}{% endif %}{% if item.task %} &middot; <a href="{% url 'business:task_detail' execution.pk item.task.pk %}">Open task</a>{% endif %}</div>
                 <div class="plan-actions">
                   <form method="post" action="{% url 'business:daily_plan_item_action' execution.pk item.pk %}" class="inline-form">
                     {% csrf_token %}<input type="hidden" name="action" value="complete">
-                    <button class="btn btn-primary btn-sm" type="submit"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Done</button>
+                    <button class="btn btn-primary btn-sm" type="submit"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Mark done</button>
                   </form>
                   <form method="post" action="{% url 'business:daily_plan_item_action' execution.pk item.pk %}" class="inline-form">
                     {% csrf_token %}<input type="hidden" name="action" value="reschedule">
-                    <button class="btn btn-ghost btn-sm" type="submit">Move out of today</button>
+                    <button class="btn btn-outline btn-sm" type="submit">Move to later</button>
                   </form>
                   <form method="post" action="{% url 'business:daily_plan_item_action' execution.pk item.pk %}" class="inline-form">
                     {% csrf_token %}<input type="hidden" name="action" value="skip">
@@ -72,7 +69,7 @@
               </li>
             {% endfor %}
           </ol>
-        </div>
+        </section>
       {% endif %}
 
     </div>
@@ -80,43 +77,43 @@
     <aside class="task-col-side">
 
       {% if suggestions %}
-        <div class="card">
-          <h2 class="h4">Suggested new tasks</h2>
-          <p class="fine-print">The AI thinks these tasks are missing. Nothing is added until you accept.</p>
+        <section class="card">
+          <h2 class="h4">New task ideas</h2>
+          <p class="ui-secondary">The AI thinks these are missing. Nothing is added until you say yes.</p>
           <ul class="plan-list">
             {% for item in suggestions %}
               <li class="plan-item">
-                <div class="plan-item-head"><strong>{{ item.title }}</strong><span class="badge">{{ item.estimated_minutes }} min</span></div>
+                <div class="plan-item-head"><strong>{{ item.title }}</strong><span class="ui-badge ui-badge--neutral">About {{ item.estimated_minutes }} min</span></div>
                 {% if item.reason %}<p class="plan-reason">{{ item.reason }}</p>{% endif %}
-                {% if item.suggestion_description %}<p class="fine-print">{{ item.suggestion_description }}</p>{% endif %}
+                {% if item.suggestion_description %}<p class="ui-secondary">{{ item.suggestion_description }}</p>{% endif %}
                 <div class="plan-actions">
                   <form method="post" action="{% url 'business:daily_plan_item_action' execution.pk item.pk %}" class="inline-form">
                     {% csrf_token %}<input type="hidden" name="action" value="accept">
-                    <button class="btn btn-outline btn-sm" type="submit">Add as task</button>
+                    <button class="btn btn-outline btn-sm" type="submit">Add task</button>
                   </form>
                   <form method="post" action="{% url 'business:daily_plan_item_action' execution.pk item.pk %}" class="inline-form">
                     {% csrf_token %}<input type="hidden" name="action" value="decline">
-                    <button class="btn btn-ghost btn-sm" type="submit">Decline</button>
+                    <button class="btn btn-ghost btn-sm" type="submit">Not now</button>
                   </form>
                 </div>
               </li>
             {% endfor %}
           </ul>
-        </div>
+        </section>
       {% endif %}
 
       {% if done_items %}
-        <div class="card">
+        <section class="card">
           <h2 class="h4">Done today ({{ done_items|length }})</h2>
           <ul class="plain-list">
-            {% for item in done_items %}<li class="fine-print">{{ item.title }}</li>{% endfor %}
+            {% for item in done_items %}<li class="ui-secondary"><i class="fa-solid fa-check" aria-hidden="true"></i> {{ item.title }}</li>{% endfor %}
           </ul>
-        </div>
+        </section>
       {% endif %}
 
-      <div class="card">
+      <section class="card">
         <details class="plan-prefs">
-          <summary class="h4">Preferences</summary>
+          <summary class="h4">Your settings</summary>
           <form method="post" action="{% url 'business:daily_plan_preferences' execution.pk %}" class="stack">
             {% csrf_token %}
             {% for field in form %}
@@ -128,20 +125,20 @@
                 {% include "partials/form_field.html" %}
               {% endif %}
             {% endfor %}
-            <div><button type="submit" class="btn btn-outline btn-sm">Save preferences</button></div>
+            <div><button type="submit" class="btn btn-outline btn-sm">Save settings</button></div>
           </form>
         </details>
-      </div>
+      </section>
 
       {% if previous_plans %}
-        <div class="card">
-          <h2 class="h4">Previous plans</h2>
+        <section class="card">
+          <h2 class="h4">Earlier plans</h2>
           <ul class="plain-list">
             {% for old in previous_plans %}
-              <li class="fine-print">{{ old.plan_date|date:"d M Y" }} &middot; {{ old.get_status_display }}{% if old.is_automatic %} &middot; automatic{% endif %} &middot; {{ old.focus|truncatechars:120 }}</li>
+              <li class="ui-secondary">{{ old.plan_date|date:"d M Y" }} &middot; {{ old.get_status_display }}{% if old.is_automatic %} &middot; automatic{% endif %}</li>
             {% endfor %}
           </ul>
-        </div>
+        </section>
       {% endif %}
 
     </aside>

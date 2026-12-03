@@ -42,7 +42,10 @@ class DashboardPageTests(DashboardTestCase):
         response = self.client.get(reverse("accounts:dashboard"))
         self.assertContains(response, "My idea")
         self.assertNotContains(response, "Their idea")
-        self.assertEqual(response.context["counts"], {"ideas": 1, "validations": 1, "roadmaps": 1})
+        counts = response.context["counts"]
+        self.assertEqual((counts["ideas"], counts["validations"], counts["roadmaps"]), (1, 1, 1))
+        self.assertEqual(counts["active_businesses"], 0)
+        self.assertEqual(counts["pending_tasks"], 0)
 
     def test_quick_actions_are_present(self):
         response = self.client.get(reverse("accounts:dashboard"))

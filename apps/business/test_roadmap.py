@@ -165,7 +165,7 @@ class GenerationTests(RoadmapTestCase):
         response, _ = self.create_roadmap()
         page = self.client.get(response["Location"])
         self.assertContains(page, "Phase 5: Operations, Growth &amp; Scaling")
-        self.assertContains(page, "Break-even")
+        self.assertContains(page, "break even at")
         self.assertContains(page, "Print or save as PDF")
 
     def test_later_phases_receive_earlier_context(self):

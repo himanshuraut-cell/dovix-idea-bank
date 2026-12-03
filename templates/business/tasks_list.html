@@ -16,26 +16,26 @@
 
   <header class="page-head">
     <h1>Tasks</h1>
-    <p class="muted">{{ execution.name }}{% if readiness is not None %} &middot; readiness {{ readiness }}%{% else %} &middot; readiness not started{% endif %}</p>
+    <p class="muted">{{ execution.name }}{% if readiness is not None %} &middot; {{ readiness }}% done{% else %} &middot; not started yet{% endif %}</p>
   </header>
 
   {% if draft_count %}
     <div class="flash flash-info" role="status">
       <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-      <span>{{ draft_count }} AI-suggested task(s) are waiting for your review. <a href="{% url 'business:task_drafts' execution.pk %}">Review them</a>.</span>
+      <span>{{ draft_count }} task idea(s) from AI are waiting for you. <a href="{% url 'business:task_drafts' execution.pk %}">Look at them</a>.</span>
     </div>
   {% endif %}
 
   <div class="stat-row">
-    <div class="card stat-card"><span class="muted">Total</span><strong>{{ stats.total }}</strong></div>
-    <div class="card stat-card"><span class="muted">Completed</span><strong>{{ stats.completed }}</strong></div>
-    <div class="card stat-card"><span class="muted">Pending</span><strong>{{ stats.pending }}</strong></div>
-    <div class="card stat-card"><span class="muted">Blocked</span><strong>{{ stats.blocked }}</strong></div>
-    <div class="card stat-card"><span class="muted">Overdue</span><strong>{{ stats.overdue }}</strong></div>
+    <div class="card stat-card"><span class="ui-label">All tasks</span><strong>{{ stats.total }}</strong></div>
+    <div class="card stat-card"><span class="ui-label">Done</span><strong>{{ stats.completed }}</strong></div>
+    <div class="card stat-card"><span class="ui-label">To do</span><strong>{{ stats.pending }}</strong></div>
+    <div class="card stat-card"><span class="ui-label">Waiting</span><strong>{{ stats.blocked }}</strong></div>
+    <div class="card stat-card"><span class="ui-label">Late</span><strong>{{ stats.overdue }}</strong></div>
   </div>
 
   <form method="get" class="card filter-bar" role="search">
-    <input class="form-input" type="search" name="q" value="{{ filters.q }}" placeholder="Search tasks" aria-label="Search tasks">
+    <input class="form-input" type="search" name="q" value="{{ filters.q }}" placeholder="Search by name" aria-label="Search by name">
     <select class="form-input" name="phase" aria-label="Phase">
       <option value="">All phases</option>
       {% for n in "12345" %}<option value="{{ n }}" {% if filters.phase == n %}selected{% endif %}>Phase {{ n }}</option>{% endfor %}
@@ -55,14 +55,14 @@
     <select class="form-input" name="due" aria-label="Due date">
       <option value="">Any due date</option>
       <option value="overdue" {% if filters.due == "overdue" %}selected{% endif %}>Overdue</option>
-      <option value="week" {% if filters.due == "week" %}selected{% endif %}>Due in 7 days</option>
-      <option value="none" {% if filters.due == "none" %}selected{% endif %}>No due date</option>
+      <option value="week" {% if filters.due == "week" %}selected{% endif %}>Next 7 days</option>
+      <option value="none" {% if filters.due == "none" %}selected{% endif %}>No date</option>
     </select>
     <select class="form-input" name="sort" aria-label="Sort">
-      <option value="due" {% if filters.sort == "due" %}selected{% endif %}>Sort: due date</option>
-      <option value="priority" {% if filters.sort == "priority" %}selected{% endif %}>Sort: priority</option>
-      <option value="title" {% if filters.sort == "title" %}selected{% endif %}>Sort: title</option>
-      <option value="status" {% if filters.sort == "status" %}selected{% endif %}>Sort: status</option>
+      <option value="due" {% if filters.sort == "due" %}selected{% endif %}>Due date</option>
+      <option value="priority" {% if filters.sort == "priority" %}selected{% endif %}>Priority</option>
+      <option value="title" {% if filters.sort == "title" %}selected{% endif %}>Name</option>
+      <option value="status" {% if filters.sort == "status" %}selected{% endif %}>Status</option>
     </select>
     <button type="submit" class="btn btn-outline">Apply</button>
     <a class="btn btn-ghost" href="?view={{ view }}">Clear</a>
@@ -123,15 +123,15 @@
     {% else %}
       <div class="card empty-state">
         <span class="empty-icon"><i class="fa-solid fa-list-check" aria-hidden="true"></i></span>
-        <p class="muted">No tasks match these filters yet.</p>
-        <a class="btn btn-outline" href="{% url 'business:task_drafts' execution.pk %}">Generate tasks from your roadmap</a>
+        <p class="muted">No tasks match. Try other filters, or make tasks from your plan.</p>
+        <a class="btn btn-outline" href="{% url 'business:task_drafts' execution.pk %}">Make tasks from my plan</a>
       </div>
     {% endif %}
   {% endif %}
 
   {% if not archived_view %}
     <details class="card advanced-options" id="add-task"{% if open_add %} open{% endif %}>
-      <summary>Add a task manually</summary>
+      <summary>Add your own task</summary>
       <form method="post" action="{% url 'business:task_create' execution.pk %}" class="stack advanced-body">
         {% csrf_token %}
         {% for field in form %}{% include "partials/form_field.html" %}{% endfor %}

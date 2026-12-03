@@ -20,8 +20,8 @@
   {% if execution_enabled and not is_running and roadmap.status == "completed" or execution_enabled and roadmap.status == "partial" %}
     <div class="card action-card execution-entry">
       <div>
-        <h2 class="h4">Run this business</h2>
-        <p class="muted">Turn this roadmap into tasks, departments and a daily plan.</p>
+        <h2 class="h4">Start this business</h2>
+        <p class="muted">Turn this plan into tasks, teams and a daily to-do list.</p>
       </div>
       {% if execution %}
         <a class="btn btn-primary" href="{% url 'business:execution_workspace' execution.pk %}"><i class="fa-solid fa-briefcase" aria-hidden="true"></i> Open business workspace</a>
@@ -49,16 +49,16 @@
   {% if not is_running and roadmap.status != 'queued' %}
     <div class="card summary-card">
       <dl class="summary-grid">
-        <div><dt>Estimated initial investment</dt><dd>{% if investment %}{{ investment|floatformat:0 }} <span class="badge">estimate</span>{% else %}Not available{% endif %}</dd></div>
-        <div><dt>Estimated launch timeline</dt><dd>{{ timeline|default:"Not available" }}</dd></div>
-        <div><dt>Phases ready</dt><dd>{{ ready_count }} of 5</dd></div>
+        <div><dt>Start-up cost (estimate)</dt><dd>{% if investment %}{{ investment|floatformat:0 }}{% else %}Not available{% endif %}</dd></div>
+        <div><dt>Time to launch</dt><dd>{{ timeline|default:"Not available" }}</dd></div>
+        <div><dt>Parts ready</dt><dd>{{ ready_count }} of 5</dd></div>
       </dl>
       <div class="actions">
         <button type="button" class="btn btn-outline btn-sm" data-print><i class="fa-solid fa-print" aria-hidden="true"></i> Print or save as PDF</button>
         {% if finance %}<a class="btn btn-ghost btn-sm" href="#phase-2">Financial projections</a>{% endif %}
         <a class="btn btn-ghost btn-sm" href="{% url 'business:roadmap_form' %}">New roadmap</a>
       </div>
-      <p class="fine-print">Estimates are AI-generated from stated assumptions and are not verified. Check every legal and financial point before you act on it.</p>
+      <p class="ui-secondary">These are AI estimates, not checked facts. Confirm legal and money points before you act.</p>
     </div>
 
     <nav class="report-toc" aria-label="Roadmap phases">

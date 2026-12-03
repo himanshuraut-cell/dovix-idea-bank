@@ -1,80 +1,104 @@
 {% extends "app_base.html" %}
+{% load ui_format %}
 
 {% block body_class %}app-body{% endblock %}
 
 {% block app_content %}
 <section class="container task-page">
 
-  <a class="task-back" href="{% url 'business:audit' execution.pk %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to risk check</a>
-
   <header class="card task-head">
     <div class="task-head-main">
+      <p class="ui-label">Risk check</p>
       <h1>{{ gap.title }}</h1>
       <div class="task-badges">
-        <span class="badge sev-{{ gap.severity }}">{{ gap.get_severity_display }}</span>
-        <span class="badge">{{ gap.get_status_display }}</span>
-        <span class="badge">{{ gap.category.name }}</span>
-        {% if gap.phase_number %}<span class="badge">Phase {{ gap.phase_number }}</span>{% endif %}
+        <span class="ui-badge ui-badge--{{ gap.severity|status_class }}">{{ gap.get_severity_display }}</span>
+        <span class="ui-badge ui-badge--neutral">{{ gap.get_status_display }}</span>
+        <span class="ui-badge ui-badge--neutral">{{ gap.category.name }}</span>
+        {% if gap.phase_number %}<span class="ui-badge ui-badge--neutral">Phase {{ gap.phase_number }}</span>{% endif %}
       </div>
     </div>
   </header>
 
   {% if gap.needs_review %}
-    <div class="flash flash-info" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> <span>A task linked to this gap was completed. Check whether the gap is resolved, then mark it resolved or keep it open.</span></div>
+    <div class="flash flash-info" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> <span>A task for this item is done. Check if the problem is fixed, then mark it fixed or keep it open.</span></div>
   {% endif %}
 
   <div class="task-layout">
     <div class="task-col-main">
 
-      <div class="card">
-        <h2 class="h4">Details</h2>
-        <dl class="detail-list">
-          {% if gap.description %}<div class="detail-row"><dt>What is missing</dt><dd>{{ gap.description|linebreaksbr }}</dd></div>{% endif %}
-          <div class="detail-row"><dt>Evidence</dt><dd>{% if gap.evidence %}{{ gap.evidence|linebreaksbr }}{% else %}No evidence was found in the business information. This gap should be checked before you act on it.{% endif %}</dd></div>
-          {% if gap.potential_impact %}<div class="detail-row"><dt>Potential impact</dt><dd>{{ gap.potential_impact|linebreaksbr }}</dd></div>{% endif %}
-          {% if gap.recommended_solution %}<div class="detail-row"><dt>Recommended solution</dt><dd>{{ gap.recommended_solution|linebreaksbr }}</dd></div>{% endif %}
-          {% if gap.suggested_action %}<div class="detail-row"><dt>Suggested action</dt><dd>{{ gap.suggested_action|linebreaksbr }}</dd></div>{% endif %}
-          {% if gap.estimated_effort %}<div class="detail-row"><dt>Estimated effort</dt><dd>{{ gap.estimated_effort }}</dd></div>{% endif %}
-          {% if gap.confidence_note %}<div class="detail-row"><dt>How sure the audit is</dt><dd>{{ gap.confidence_note|linebreaksbr }}</dd></div>{% endif %}
-          {% if gap.dismissed_reason %}<div class="detail-row"><dt>Dismissed because</dt><dd>{{ gap.dismissed_reason }}</dd></div>{% endif %}
-        </dl>
-      </div>
+      <section class="card report-section">
+        <h2 class="h4 report-title">What we found</h2>
+        <div class="report-items">
+          {% if gap.description %}
+            <div class="report-item"><h3 class="report-label">What is missing</h3><p class="report-text">{{ gap.description|linebreaksbr }}</p></div>
+          {% endif %}
+          <div class="report-item">
+            <h3 class="report-label">Proof</h3>
+            {% if gap.evidence %}<p class="report-text">{{ gap.evidence|linebreaksbr }}</p>{% else %}<p class="ui-secondary">We found no proof in your information. Check this before you act.</p>{% endif %}
+          </div>
+          {% if gap.potential_impact %}
+            <div class="report-item"><h3 class="report-label">Why it matters</h3><p class="report-text">{{ gap.potential_impact|linebreaksbr }}</p></div>
+          {% endif %}
+          {% if gap.confidence_note %}
+            <div class="report-item"><h3 class="report-label">How sure we are</h3><p class="report-text">{{ gap.confidence_note|linebreaksbr }}</p></div>
+          {% endif %}
+        </div>
+      </section>
 
-      <div class="card">
-        <h2 class="h4">Notes</h2>
+      <section class="card report-section">
+        <h2 class="h4 report-title">What to do</h2>
+        <div class="report-items">
+          {% if gap.recommended_solution %}
+            <div class="report-item"><h3 class="report-label">Suggested fix</h3><p class="report-text">{{ gap.recommended_solution|linebreaksbr }}</p></div>
+          {% endif %}
+          {% if gap.suggested_action %}
+            <div class="report-item"><h3 class="report-label">First step</h3><p class="report-text">{{ gap.suggested_action|linebreaksbr }}</p></div>
+          {% endif %}
+          {% if gap.estimated_effort %}
+            <div class="report-item"><h3 class="report-label">Effort</h3><p class="report-text">{{ gap.estimated_effort }}</p></div>
+          {% endif %}
+          {% if gap.dismissed_reason %}
+            <div class="report-item"><h3 class="report-label">Why it was dismissed</h3><p class="report-text">{{ gap.dismissed_reason }}</p></div>
+          {% endif %}
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="h4">Your notes</h2>
         {% if gap.user_notes %}<pre class="notes">{{ gap.user_notes }}</pre>{% endif %}
         <form method="post" action="{% url 'business:gap_note' execution.pk gap.pk %}" class="stack">
           {% csrf_token %}
-          <textarea class="form-input" name="note" rows="2" maxlength="1000" aria-label="New note" required></textarea>
-          <div><button type="submit" class="btn btn-outline btn-sm">Add note</button></div>
+          <label class="form-label" for="gap-note">Add a note</label>
+          <textarea id="gap-note" class="form-input" name="note" rows="2" maxlength="1000" required></textarea>
+          <div><button type="submit" class="btn btn-outline btn-sm">Save note</button></div>
         </form>
-      </div>
+      </section>
 
       {% if activity %}
-        <div class="card">
+        <section class="card">
           <h2 class="h4">History</h2>
           <ul class="plain-list">
-            {% for item in activity %}<li class="fine-print">{{ item.created_at|date:"d M Y H:i" }} &middot; {{ item.detail }}</li>{% endfor %}
+            {% for item in activity %}<li class="ui-secondary">{{ item.created_at|date:"d M Y H:i" }} &middot; {{ item.detail }}</li>{% endfor %}
           </ul>
-        </div>
+        </section>
       {% endif %}
     </div>
 
     <aside class="task-col-side">
 
-      <div class="card">
+      <section class="card">
         <h2 class="h4">Decide</h2>
         <div class="task-status-actions">
           {% if gap.status != "in_progress" and gap.is_open %}
             <form method="post" action="{% url 'business:gap_status' execution.pk gap.pk %}" class="inline-form">
               {% csrf_token %}<input type="hidden" name="status" value="in_progress">
-              <button type="submit" class="btn btn-outline btn-sm">Mark in progress</button>
+              <button type="submit" class="btn btn-outline btn-sm">Start working on it</button>
             </form>
           {% endif %}
           {% if gap.status != "resolved" %}
             <form method="post" action="{% url 'business:gap_status' execution.pk gap.pk %}" class="inline-form">
               {% csrf_token %}<input type="hidden" name="status" value="resolved">
-              <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Mark resolved</button>
+              <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Mark as fixed</button>
             </form>
           {% endif %}
           {% if gap.status != "open" %}
@@ -87,27 +111,27 @@
 
         {% if gap.status != "dismissed" %}
           <details class="task-add-dep">
-            <summary>Dismiss this gap</summary>
+            <summary>Ignore this item</summary>
             <form method="post" action="{% url 'business:gap_status' execution.pk gap.pk %}" class="stack">
               {% csrf_token %}<input type="hidden" name="status" value="dismissed">
               <div class="form-group">
-                <label class="form-label" for="reason">Reason</label>
+                <label class="form-label" for="reason">Why are you ignoring it?</label>
                 <input id="reason" class="form-input" type="text" name="reason" maxlength="300" required>
               </div>
-              <div><button type="submit" class="btn btn-ghost btn-sm danger">Dismiss gap</button></div>
+              <div><button type="submit" class="btn btn-ghost btn-sm danger">Ignore it</button></div>
             </form>
           </details>
         {% endif %}
-      </div>
+      </section>
 
-      <div class="card">
-        <h2 class="h4">Tasks for this gap</h2>
+      <section class="card">
+        <h2 class="h4">Tasks for this item</h2>
         {% if links %}
           <ul class="plain-list task-deps">
             {% for link in links %}
               <li class="task-dep">
                 <a href="{% url 'business:task_detail' execution.pk link.task.pk %}">{{ link.task.title }}</a>
-                <span class="fine-print">{{ link.task.get_status_display }}</span>
+                <span class="ui-secondary">{{ link.task.get_status_display }}</span>
               </li>
             {% endfor %}
           </ul>
@@ -116,11 +140,11 @@
         {% endif %}
         <form method="post" action="{% url 'business:gap_convert' execution.pk gap.pk %}" class="inline-form">
           {% csrf_token %}
-          <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-list-check" aria-hidden="true"></i> Create a task from this gap</button>
+          <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-list-check" aria-hidden="true"></i> Make a task</button>
         </form>
         {% if candidates %}
           <details class="task-add-dep">
-            <summary>Or link an existing task</summary>
+            <summary>Or pick a task you already have</summary>
             <form method="post" action="{% url 'business:gap_link_task' execution.pk gap.pk %}" class="stack">
               {% csrf_token %}
               <div class="form-group">
@@ -129,11 +153,11 @@
                   {% for c in candidates %}<option value="{{ c.pk }}">{{ c.title }}</option>{% endfor %}
                 </select>
               </div>
-              <div><button type="submit" class="btn btn-outline btn-sm">Link task</button></div>
+              <div><button type="submit" class="btn btn-outline btn-sm">Link this task</button></div>
             </form>
           </details>
         {% endif %}
-      </div>
+      </section>
 
     </aside>
   </div>

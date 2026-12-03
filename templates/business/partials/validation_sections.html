@@ -1,53 +1,56 @@
+{% load ui_format %}
 {% for section in sections %}
   <section class="card report-section" id="{{ section.key }}">
-    <h2 class="h4">{{ section.title }}</h2>
-    <dl class="detail-list">
+    <h2 class="h4 report-title">{{ section.title }}</h2>
+    <div class="report-items">
       {% for item in section.items %}
-        <div class="detail-row">
-          <dt>{{ item.label }}</dt>
-          <dd>
-            {% if item.is_list %}
-              <ul class="plain-bullets">{% for entry in item.value %}<li>{{ entry }}</li>{% endfor %}</ul>
-            {% else %}
-              {{ item.value|linebreaksbr }}
-            {% endif %}
-          </dd>
+        <div class="report-item">
+          <h3 class="report-label">{{ item.label }}</h3>
+          {% if item.is_list %}
+            <ul class="report-list">{% for entry in item.value %}<li>{{ entry }}</li>{% endfor %}</ul>
+          {% else %}
+            <p class="report-text">{{ item.value|linebreaksbr }}</p>
+          {% endif %}
         </div>
       {% endfor %}
-    </dl>
+    </div>
   </section>
 {% endfor %}
 
 {% if final %}
-  <section class="card report-section" id="final_assessment">
-    <h2 class="h4">Final assessment</h2>
-    <p><span class="badge {{ final.recommendation_style }}">{{ final.recommendation_label }}</span></p>
-    <dl class="detail-list">
-      <div class="detail-row"><dt>Reasoning</dt><dd>{{ final.reasoning|linebreaksbr }}</dd></div>
-      <div class="detail-row">
-        <dt>Assumptions</dt>
-        <dd><ul class="plain-bullets">{% for entry in final.assumptions %}<li>{{ entry }}</li>{% endfor %}</ul></dd>
+  <section class="card report-section report-final" id="final_assessment">
+    <h2 class="h4 report-title">Final assessment</h2>
+    <div class="ui-summary report-verdict">
+      <span class="ui-badge ui-badge--{{ final.recommendation_style|status_class }}">{{ final.recommendation_label }}</span>
+      <p class="report-text">{{ final.reasoning|linebreaksbr }}</p>
+    </div>
+
+    <div class="report-items">
+      <div class="report-item">
+        <h3 class="report-label">Assumptions</h3>
+        <ul class="report-list">{% for entry in final.assumptions %}<li>{{ entry }}</li>{% endfor %}</ul>
       </div>
       {% for item in final.items %}
-        <div class="detail-row">
-          <dt>{{ item.label }}</dt>
-          <dd>
-            {% if item.is_list %}
-              <ul class="plain-bullets">{% for entry in item.value %}<li>{{ entry }}</li>{% endfor %}</ul>
-            {% else %}
-              {{ item.value|linebreaksbr }}
-            {% endif %}
-          </dd>
+        <div class="report-item">
+          <h3 class="report-label">{{ item.label }}</h3>
+          {% if item.is_list %}
+            <ul class="report-list">{% for entry in item.value %}<li>{{ entry }}</li>{% endfor %}</ul>
+          {% else %}
+            <p class="report-text">{{ item.value|linebreaksbr }}</p>
+          {% endif %}
         </div>
       {% endfor %}
-      <div class="detail-row">
-        <dt>Recommended next steps</dt>
-        <dd><ul class="plain-bullets">{% for entry in final.next_steps %}<li>{{ entry }}</li>{% endfor %}</ul></dd>
+    </div>
+
+    <div class="report-split">
+      <div>
+        <h3 class="report-label">Next steps</h3>
+        <ul class="ui-checklist">{% for entry in final.next_steps %}<li><i class="fa-regular fa-square" aria-hidden="true"></i><span>{{ entry }}</span></li>{% endfor %}</ul>
       </div>
-      <div class="detail-row">
-        <dt>Suggested improvements</dt>
-        <dd><ul class="plain-bullets">{% for entry in final.improvements %}<li>{{ entry }}</li>{% endfor %}</ul></dd>
+      <div>
+        <h3 class="report-label">Ways to improve it</h3>
+        <ul class="ui-checklist">{% for entry in final.improvements %}<li><i class="fa-solid fa-arrow-trend-up" aria-hidden="true"></i><span>{{ entry }}</span></li>{% endfor %}</ul>
       </div>
-    </dl>
+    </div>
   </section>
 {% endif %}

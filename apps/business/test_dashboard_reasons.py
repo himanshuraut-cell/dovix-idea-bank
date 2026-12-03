@@ -21,7 +21,7 @@ class FailedGenerationReasonTests(TestCase):
     def test_failed_generation_shows_its_reason_on_the_dashboard(self):
         self.job(AIGenerationJob.Status.FAILED, "The provider rejected the API key.")
         response = self.client.get(reverse("accounts:dashboard"))
-        self.assertContains(response, "Reason: The provider rejected the API key.")
+        self.assertContains(response, "The provider rejected the API key.")
 
     def test_failed_generation_without_a_stored_reason_still_explains_itself(self):
         self.job(AIGenerationJob.Status.FAILED, "")

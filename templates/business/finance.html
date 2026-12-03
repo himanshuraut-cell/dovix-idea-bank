@@ -7,18 +7,18 @@
 
   <header class="page-head">
     <h1>Finances</h1>
-    <p class="muted">{{ execution.name }} &middot; amounts in {{ execution.currency }}. Only what you record here appears in actual figures.</p>
+    <p class="muted">{{ execution.name }} &middot; all amounts in {{ execution.currency }}. Only what you add here counts in the totals.</p>
   </header>
 
   <div class="stat-row">
-    <div class="card stat-card"><span class="muted">Actual investment</span><strong>{{ money.actual_investment|floatformat:2 }}</strong></div>
-    <div class="card stat-card"><span class="muted">Expenses</span><strong>{{ money.expenses|floatformat:2 }}</strong></div>
-    <div class="card stat-card"><span class="muted">Revenue</span><strong>{{ money.revenue|floatformat:2 }}</strong></div>
-    <div class="card stat-card"><span class="muted">Net position</span><strong>{{ money.net|floatformat:2 }}</strong></div>
+    <div class="card stat-card"><span class="ui-label">Money put in</span><strong>{{ money.actual_investment|floatformat:2 }}</strong></div>
+    <div class="card stat-card"><span class="ui-label">Spent</span><strong>{{ money.expenses|floatformat:2 }}</strong></div>
+    <div class="card stat-card"><span class="ui-label">Earned</span><strong>{{ money.revenue|floatformat:2 }}</strong></div>
+    <div class="card stat-card"><span class="ui-label">Left over</span><strong>{{ money.net|floatformat:2 }}</strong></div>
   </div>
 
   <section class="card action-card" id="record">
-    <h2 class="h4">Record a transaction</h2>
+    <h2 class="h4">Add a record</h2>
     <form method="post" action="{% url 'business:finance_add' execution.pk %}" class="stack">
       {% csrf_token %}
       <div class="form-row">
@@ -28,9 +28,9 @@
         {% for field in form %}{% if field.name == "amount" or field.name == "transaction_date" %}{% include "partials/form_field.html" %}{% endif %}{% endfor %}
       </div>
       {% for field in form %}{% if field.name == "description" %}{% include "partials/form_field.html" %}{% endif %}{% endfor %}
-      <div class="actions"><button type="submit" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i> Record</button></div>
+      <div class="actions"><button type="submit" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i> Save record</button></div>
     </form>
-    <p class="fine-print">Choose a type first. Investment, expense and revenue each have their own categories.</p>
+    <p class="ui-secondary">Pick the type first. Each type has its own categories.</p>
     <script>
       (function () {
         var typeSelect = document.getElementById("id_kind");
@@ -64,7 +64,7 @@
   </section>
 
   <section class="card">
-    <h2 class="h4">Recent records</h2>
+    <h2 class="h4">Past records</h2>
     {% if transactions %}
       <div class="table-wrap">
         <table class="data-table">
@@ -92,15 +92,15 @@
                       <form method="post" action="{% url 'business:finance_attachment_upload' execution.pk item.pk %}" enctype="multipart/form-data" class="stack">
                         {% csrf_token %}
                         <input class="form-input" type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.csv,.xlsx,.docx,.txt" required aria-label="File to attach">
-                        <p class="fine-print">Up to 5 MB, 10 files per record.</p>
-                        <button type="submit" class="btn btn-outline btn-sm">Attach</button>
+                        <p class="ui-secondary">Max 5 MB. Up to 10 files.</p>
+                        <button type="submit" class="btn btn-outline btn-sm">Add file</button>
                       </form>
                     </div>
                   </details>
                 </td>
                 <td>
                   <form method="post" action="{% url 'business:finance_delete' execution.pk item.pk %}" class="inline-form"
-                        data-confirm="This changes the totals." data-confirm-title="Remove this record?" data-confirm-ok="Remove" data-confirm-danger>
+                        data-confirm="The totals will change." data-confirm-title="Remove this record?" data-confirm-ok="Remove" data-confirm-danger>
                     {% csrf_token %}
                     <button type="submit" class="btn btn-ghost btn-sm danger">Remove</button>
                   </form>
@@ -111,7 +111,7 @@
         </table>
       </div>
     {% else %}
-      <p class="muted">Nothing recorded yet.</p>
+      <p class="muted">No records yet. Add your first one above.</p>
     {% endif %}
   </section>
 </section>

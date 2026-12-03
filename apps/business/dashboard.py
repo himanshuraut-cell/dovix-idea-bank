@@ -4,7 +4,7 @@ from django.urls import reverse
 from apps.ai_engine import features as F
 from apps.ai_engine.models import AIGenerationJob
 
-from .models import BusinessIdea, BusinessValidation, Roadmap, RoadmapPhase
+from .models import BusinessExecution, BusinessIdea, BusinessValidation, Roadmap, RoadmapPhase, Task
 
 RECENT_LIMIT = 5
 GENERATION_LIMIT = 10
@@ -90,6 +90,11 @@ def build_dashboard(user):
             "ideas": ideas.count(),
             "validations": validations.count(),
             "roadmaps": roadmaps.count(),
+            "active_businesses": BusinessExecution.objects.filter(
+                owner=user, status=BusinessExecution.Status.ACTIVE).count(),
+            "pending_tasks": Task.objects.filter(
+                execution__owner=user, archived=False,
+                status__in=[Task.Status.PENDING, Task.Status.IN_PROGRESS, Task.Status.BLOCKED]).count(),
         },
         "businesses": businesses,
         "latest_roadmap": latest,

@@ -1,54 +1,88 @@
 {% extends app_layout %}
+{% load static %}
 
 {% block content %}
 <section class="container narrow">
   <header class="page-head">
-    <h1>Discover business ideas</h1>
-    <p class="muted">Tell us about your skills, budget and interests. We will suggest ideas that fit your profile. Generation can take up to a minute.</p>
+    <h1>Find business ideas</h1>
+    <p>Tell us about you and what you can spend. We will suggest ideas that fit. This can take up to a minute.</p>
   </header>
 
-  <div class="card">
-    <form method="post" novalidate class="stack" data-ai-form>
+  <div class="card wizard-card">
+    <form method="post" novalidate class="wizard" data-wizard data-ai-form>
       {% csrf_token %}
       {% if form.non_field_errors %}
         <div class="flash flash-error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> <span>{{ form.non_field_errors|join:" " }}</span></div>
       {% endif %}
 
-      {% for field in form %}{% if field.name not in advanced_fields %}{% include "partials/form_field.html" %}{% endif %}{% endfor %}
+      <ol class="wizard-progress" data-progress-steps aria-label="Steps"></ol>
 
-      <details class="advanced-options">
-        <summary>Advanced options (optional)</summary>
-        <div class="stack advanced-body">
-          {% for field in form %}{% if field.name in advanced_fields %}{% include "partials/form_field.html" %}{% endif %}{% endfor %}
+      <fieldset class="wizard-step" data-step-title="Your preferences">
+        <legend class="wizard-step-title">Your preferences</legend>
+        <div class="form-row">
+          {% include "partials/form_field.html" with field=form.industry %}
+          {% include "partials/form_field.html" with field=form.country %}
         </div>
-      </details>
+        {% include "partials/choice_cards.html" with field=form.budget %}
+        {% include "partials/choice_cards.html" with field=form.business_type %}
+      </fieldset>
+
+      <fieldset class="wizard-step" data-step-title="Skills and interests">
+        <legend class="wizard-step-title">Skills and interests</legend>
+        {% include "partials/form_field.html" with field=form.skills %}
+        {% include "partials/form_field.html" with field=form.interests %}
+        {% include "partials/form_field.html" with field=form.experience %}
+      </fieldset>
+
+      <fieldset class="wizard-step" data-step-title="Extra details">
+        <legend class="wizard-step-title">Extra details <span class="ui-secondary">(optional)</span></legend>
+        <div class="form-row">
+          {% include "partials/form_field.html" with field=form.state %}
+          {% include "partials/form_field.html" with field=form.city %}
+        </div>
+        {% include "partials/form_field.html" with field=form.customer_type %}
+        {% include "partials/form_field.html" with field=form.team_type %}
+        {% include "partials/form_field.html" with field=form.additional_requirements %}
+      </fieldset>
+
+      <section class="wizard-review" data-review hidden>
+        <h2 class="wizard-step-title">Check your answers</h2>
+        <p class="ui-secondary">You can change any answer before you generate ideas.</p>
+        <div data-review-list></div>
+      </section>
 
       <p class="progress-note" data-progress hidden>
         <i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
-        Analysing your profile and generating ideas. Please keep this page open.
+        Finding ideas for you. Please keep this page open.
       </p>
 
-      <div class="actions">
+      <div class="wizard-nav">
+        <button type="button" class="btn btn-outline" data-back>Back</button>
+        <span class="wizard-nav-spacer"></span>
+        <button type="button" class="btn btn-primary" data-next>Continue</button>
         <button type="submit" class="btn btn-primary" data-submit>
-          <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Generate ideas
+          <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Find ideas
         </button>
       </div>
     </form>
   </div>
 
-  <p class="fine-print">AI suggestions are planning ideas, not verified market research. Figures are estimates with stated assumptions.</p>
+  <p class="fine-print">Ideas are planning suggestions, not verified market research.</p>
 </section>
 {% endblock %}
 
 {% block extra_js %}
+<script src="{% static 'js/wizard.js' %}" defer></script>
 <script>
   (function () {
     var form = document.querySelector("[data-ai-form]");
     if (!form) return;
-    form.addEventListener("submit", function () {
+    form.addEventListener("submit", function (event) {
+      if (form.dataset.busy === "1") { event.preventDefault(); return; }
+      form.dataset.busy = "1";
       var button = form.querySelector("[data-submit]");
       var note = form.querySelector("[data-progress]");
-      if (window.DIB) window.DIB.setBusy(button, true, "Generating ideas...");
+      if (window.DIB) window.DIB.setBusy(button, true, "Finding ideas...");
       if (note) note.hidden = false;
     });
   })();

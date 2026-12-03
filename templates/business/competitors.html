@@ -9,7 +9,7 @@
   <header class="comp-head">
     <div>
       <h1>Competitors</h1>
-      <p class="muted">{{ execution.name }}. Public pages are read at most every {{ limits.min_check_interval_hours }} hours, and robots.txt is always obeyed. Suggestions stay unverified until their websites are read.</p>
+      <p class="muted">{{ execution.name }}. We read public pages at most every {{ limits.min_check_interval_hours }} hours and always follow each site's rules. We don't trust an AI suggestion until we have read its website.</p>
     </div>
     <div class="comp-head-actions">
       <button type="button" class="btn btn-primary btn-sm" data-add-toggle aria-expanded="false" aria-controls="comp-add">
@@ -60,7 +60,7 @@
         {% if rows %}
           <div class="table-wrap">
             <table class="data-table">
-              <thead><tr><th>Competitor</th><th>Status</th><th>Prices found</th><th>Offers</th><th>Last read</th><th>Significant changes</th><th></th></tr></thead>
+              <thead><tr><th>Competitor</th><th>Status</th><th>Prices seen</th><th>Offers</th><th>Last read</th><th>Important changes</th><th></th></tr></thead>
               <tbody>
                 {% for row in rows %}
                   <tr>
@@ -81,7 +81,7 @@
             </table>
           </div>
         {% else %}
-          <p class="muted">No competitors yet. Click <strong>Add competitor</strong> above, or ask the AI for suggestions.</p>
+          <p class="muted">No competitors yet. Add one above, or let AI suggest some.</p>
         {% endif %}
       </section>
     </div>
@@ -90,10 +90,10 @@
 
       <section class="card">
         <h2 class="h4">Find competitors</h2>
-        <p class="fine-print">The AI suggests companies in your industry, location and audience. You check them before relying on them.</p>
+        <p class="ui-secondary">AI suggests companies in your market. Check each one before you rely on it.</p>
         <form method="post" action="{% url 'business:competitor_discover' execution.pk %}">
           {% csrf_token %}
-          <button type="submit" class="btn btn-outline btn-sm"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Suggest competitors with AI</button>
+          <button type="submit" class="btn btn-outline btn-sm"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Let AI suggest some</button>
         </form>
       </section>
 
@@ -105,19 +105,19 @@
           <div class="comp-change">
             <strong>{{ change.competitor.name }}</strong>
             <span>{{ change.detail }}</span>
-            <span class="fine-print">{{ change.created_at|date:"d M Y H:i" }}{% if change.significant %} &middot; significant{% endif %}</span>
+            <span class="fine-print">{{ change.created_at|date:"d M Y H:i" }}{% if change.significant %} &middot; important{% endif %}</span>
           </div>
         {% empty %}
-          <p class="muted">No changes detected yet. The first read of each website is the baseline.</p>
+          <p class="muted">No changes yet. The first visit to each website is just a starting point.</p>
         {% endfor %}
       </section>
 
       <section class="card">
         <h2 class="h4">AI competitor review</h2>
-        <p class="fine-print">Threats, opportunities and recommendations, based only on the facts read above.</p>
+        <p class="ui-secondary">Threats, chances and next steps, based only on what we read above.</p>
         <form method="post" action="{% url 'business:competitor_analyse' execution.pk %}">
           {% csrf_token %}
-          <button type="submit" class="btn btn-outline btn-sm"><i class="fa-solid fa-chess" aria-hidden="true"></i> Run competitor review</button>
+          <button type="submit" class="btn btn-outline btn-sm"><i class="fa-solid fa-chess" aria-hidden="true"></i> Run review</button>
         </form>
         {% if analysis %}
           <p class="fine-print comp-review-meta">Latest review: {{ analysis.created_at|date:"d M Y H:i" }}, {{ analysis.competitor_count }} competitor(s)</p>
@@ -126,11 +126,11 @@
             <ul class="comp-list">{% for item in analysis.threats %}<li><strong>{{ item.title }}</strong>{% if item.competitor %} <span class="badge">{{ item.competitor }}</span>{% endif %}<p class="muted">{{ item.detail }}</p></li>{% endfor %}</ul>
           {% endif %}
           {% if analysis.opportunities %}
-            <h3 class="h5">Market opportunities</h3>
+            <h3 class="h5">Chances</h3>
             <ul class="comp-list">{% for item in analysis.opportunities %}<li><strong>{{ item.title }}</strong><p class="muted">{{ item.detail }}</p></li>{% endfor %}</ul>
           {% endif %}
           {% if analysis.recommendations %}
-            <h3 class="h5">Recommendations</h3>
+            <h3 class="h5">Next steps</h3>
             <ul class="comp-list">{% for item in analysis.recommendations %}<li><strong>{{ item.title }}</strong><p class="muted">{{ item.detail }}</p></li>{% endfor %}</ul>
           {% endif %}
         {% endif %}

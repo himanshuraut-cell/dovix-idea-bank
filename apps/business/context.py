@@ -28,6 +28,22 @@ BUSINESS_TOOLS = [
 ]
 
 
+# Which sidebar group each business tool sits in.
+GROUP_BY_TOOL = {
+    "execution_workspace": "Execution",
+    "tasks": "Execution",
+    "task_drafts": "Execution",
+    "daily_plan": "Execution",
+    "audit": "Execution",
+    "finance": "Intelligence",
+    "simulator": "Intelligence",
+    "competitors": "Intelligence",
+    "ai_departments": "Intelligence",
+    "department_reports": "Intelligence",
+    "activity": "Account",
+}
+
+
 def _current_business_pk(request):
     match = getattr(request, "resolver_match", None)
     if match is None or match.namespace != "business":
@@ -60,6 +76,7 @@ def sidebar(request):
                 continue
             tools.append({
                 "label": label,
+                "group": GROUP_BY_TOOL.get(url_name, "Execution"),
                 "icon": icon,
                 "url": reverse(f"business:{url_name}", args=[current.pk]),
                 "active": open_name in open_names,

@@ -1,38 +1,78 @@
 {% extends app_layout %}
+{% load static %}
 
 {% block content %}
 <section class="container narrow">
   <header class="page-head">
-    <h1>Generate your business roadmap</h1>
-    <p class="muted">A five-phase plan: idea and market validation, business plan and finances, legal and banking setup, build and launch, then operations and growth. Each phase is generated in the background, so the full roadmap takes a few minutes.</p>
+    <h1>Make your business plan</h1>
+    <p>We will make a plan in five steps: check the idea, plan the money and legal parts, get ready to launch, launch, then grow. Each step is made in the background, so it takes a few minutes.</p>
   </header>
 
   {% if notice %}
     <div class="flash flash-info" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> <span>{{ notice }}</span></div>
   {% endif %}
 
-  <div class="card">
-    <form method="post" novalidate class="stack">
+  <div class="card wizard-card">
+    <form method="post" novalidate class="wizard" data-wizard>
       {% csrf_token %}
       {% if form.non_field_errors %}
         <div class="flash flash-error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> <span>{{ form.non_field_errors|join:" " }}</span></div>
       {% endif %}
 
-      {% for field in form %}{% if field.name not in advanced_fields %}{% include "partials/form_field.html" %}{% endif %}{% endfor %}
+      <ol class="wizard-progress" data-progress-steps aria-label="Steps"></ol>
 
-      <details class="advanced-options">
-        <summary>Advanced options (optional)</summary>
-        <div class="stack advanced-body">
-          {% for field in form %}{% if field.name in advanced_fields %}{% include "partials/form_field.html" %}{% endif %}{% endfor %}
+      <fieldset class="wizard-step" data-step-title="Business overview">
+        <legend class="wizard-step-title">Business overview</legend>
+        {% include "partials/form_field.html" with field=form.business_name %}
+        {% include "partials/form_field.html" with field=form.business_description %}
+        <div class="form-row">
+          {% include "partials/form_field.html" with field=form.industry %}
+          {% include "partials/form_field.html" with field=form.business_type %}
         </div>
-      </details>
+      </fieldset>
 
-      <div class="actions">
-        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-route" aria-hidden="true"></i> Generate roadmap</button>
+      <fieldset class="wizard-step" data-step-title="Market and money">
+        <legend class="wizard-step-title">Market and money</legend>
+        {% include "partials/form_field.html" with field=form.target_audience %}
+        <div class="form-row">
+          {% include "partials/form_field.html" with field=form.country %}
+          {% include "partials/form_field.html" with field=form.state %}
+        </div>
+        {% include "partials/form_field.html" with field=form.city %}
+        {% include "partials/choice_cards.html" with field=form.budget %}
+      </fieldset>
+
+      <fieldset class="wizard-step" data-step-title="Team and timing">
+        <legend class="wizard-step-title">Team and timing</legend>
+        {% include "partials/form_field.html" with field=form.skills %}
+        <div class="form-row">
+          {% include "partials/form_field.html" with field=form.team_size %}
+          {% include "partials/form_field.html" with field=form.launch_timeline %}
+        </div>
+        {% include "partials/form_field.html" with field=form.additional_requirements %}
+      </fieldset>
+
+      <section class="wizard-review" data-review hidden>
+        <h2 class="wizard-step-title">Check your answers</h2>
+        <p class="ui-secondary">You can change any answer before you make the plan.</p>
+        <div data-review-list></div>
+      </section>
+
+      <div class="wizard-nav">
+        <button type="button" class="btn btn-outline" data-back>Back</button>
+        <span class="wizard-nav-spacer"></span>
+        <button type="button" class="btn btn-primary" data-next>Continue</button>
+        <button type="submit" class="btn btn-primary" data-submit>
+          <i class="fa-solid fa-route" aria-hidden="true"></i> Make my plan
+        </button>
       </div>
     </form>
   </div>
 
-  <p class="fine-print">The roadmap is planning guidance. Legal, tax and financial points must be checked with official sources or a qualified professional.</p>
+  <p class="fine-print">The plan is a guide. Check legal, tax and money points with official sources or a qualified professional.</p>
 </section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/wizard.js' %}" defer></script>
 {% endblock %}
