@@ -8,3 +8,4 @@ redis>=5.0
 Pillow>=11.0
 jsonschema>=4.23
 whitenoise>=6.7
+gunicorn>=23.0
