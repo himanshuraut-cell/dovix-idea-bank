@@ -20,7 +20,18 @@
       <fieldset class="wizard-step" data-step-title="Your preferences">
         <legend class="wizard-step-title">Your preferences</legend>
         <div class="form-row">
-          {% include "partials/form_field.html" with field=form.industry %}
+          <div class="form-group{% if form.industry.errors %} has-error{% endif %}">
+            <span class="form-label" id="label-industry">{{ form.industry.label }}</span>
+            <div class="multi-select" data-multi-select>
+              <button type="button" class="form-input multi-select-summary" aria-haspopup="true" aria-expanded="false" aria-labelledby="label-industry" data-multi-select-summary>Choose one or more sectors</button>
+              <div class="multi-select-menu" hidden>
+                {% for box in form.industry %}
+                  <label class="multi-select-option">{{ box.tag }} <span>{{ box.choice_label }}</span></label>
+                {% endfor %}
+              </div>
+            </div>
+            {% for error in form.industry.errors %}<p class="form-error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> {{ error }}</p>{% endfor %}
+          </div>
           {% include "partials/form_field.html" with field=form.country %}
         </div>
         {% include "partials/choice_cards.html" with field=form.budget %}

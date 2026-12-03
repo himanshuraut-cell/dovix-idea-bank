@@ -171,3 +171,44 @@
     wrap.appendChild(button);
   });
 })();
+
+// ----- Multi-select dropdown: open/close the menu, show the ticked options on the button -----
+(function () {
+  var PLACEHOLDER = "Choose one or more sectors";
+  function menuOf(root) { return root.querySelector(".multi-select-menu"); }
+  function setOpen(root, open) {
+    var menu = menuOf(root);
+    var button = root.querySelector("[data-multi-select-summary]");
+    if (!menu || !button) return;
+    menu.hidden = !open;
+    button.setAttribute("aria-expanded", open ? "true" : "false");
+    root.classList.toggle("is-open", open);
+  }
+  function refresh(root) {
+    var button = root.querySelector("[data-multi-select-summary]");
+    if (!button) return;
+    var names = Array.prototype.map.call(root.querySelectorAll("input[type=checkbox]:checked"), function (box) {
+      var label = box.closest("label");
+      return label ? label.textContent.trim() : box.value;
+    });
+    button.textContent = names.length ? names.join(", ") : PLACEHOLDER;
+    button.classList.toggle("has-value", names.length > 0);
+    root.querySelectorAll(".multi-select-option").forEach(function (option) {
+      var box = option.querySelector("input[type=checkbox]");
+      option.classList.toggle("is-checked", !!(box && box.checked));
+    });
+  }
+  document.querySelectorAll("[data-multi-select]").forEach(function (root) {
+    refresh(root);
+    setOpen(root, false);
+    root.querySelector("[data-multi-select-summary]").addEventListener("click", function () {
+      setOpen(root, menuOf(root).hidden);
+    });
+    root.addEventListener("change", function () { refresh(root); });
+  });
+  document.addEventListener("click", function (event) {
+    document.querySelectorAll("[data-multi-select].is-open").forEach(function (root) {
+      if (!root.contains(event.target)) setOpen(root, false);
+    });
+  });
+})();
